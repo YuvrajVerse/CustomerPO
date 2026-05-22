@@ -1,15 +1,15 @@
-import { IPcmProps } from "../../components/IPcmProps";
+import { ICustomerPoProps } from "../../components/ICustomerPoProps";
 import SPCRUDOPS from '../DAL/spcrudops';
 import { IUserProfile } from '../interface/IUserProfile';
 
 
 export interface UserProfileOps {
-    getLoggUserProfile(props: IPcmProps): Promise<IUserProfile>;
+    getLoggUserProfile(props: ICustomerPoProps): Promise<IUserProfile>;
 }
 
 export default function LoggUserProfileOps() {
     const spCrudOps = SPCRUDOPS();
-        const getLoggUserProfile = async (props: IPcmProps): Promise<IUserProfile> => {
+        const getLoggUserProfile = async (props: ICustomerPoProps): Promise<IUserProfile> => {
             return await (await spCrudOps).currentProfile(props).then(results => {
                     let brr: Array<IUserProfile> = new Array<IUserProfile>();
                     if(results !== undefined){
@@ -22,12 +22,8 @@ export default function LoggUserProfileOps() {
                         });
                     }
                     return brr[0];
- 
-                        
-                    
                 }
                 );
-        //});
     };
 
 
