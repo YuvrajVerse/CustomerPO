@@ -1,0 +1,199 @@
+.dashboard-wrapper {
+  width: 100%;
+  height: 100vh;
+  display: flex;
+  background: #ededed;
+  font-family: "Segoe UI";
+}
+
+.dashboard-sidebar {
+  background: #000;
+  transition: 0.3s ease;
+  overflow: hidden;
+}
+
+.dashboard-sidebar.open {
+  width: 220px;
+}
+
+.dashboard-sidebar.close {
+  width: 80px;
+}
+
+.menu-icon {
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+  padding: 20px;
+}
+
+.sidebar-content {
+  margin-top: 10px;
+}
+
+.sidebar-menu {
+  color: #fff;
+  padding: 16px 20px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid #1f1f1f;
+}
+
+.sidebar-menu:hover {
+  background: #1f1f1f;
+}
+
+.active-menu {
+  background: #fff;
+  color: #000;
+}
+
+.dashboard-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-header {
+  height: 55px;
+  background: #fff;
+  border-bottom: 1px solid #dcdcdc;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0 20px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+}
+
+.company-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #d9d9d9;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  font-size: 10px;
+  font-weight: 600;
+  color: #444;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.user-name {
+  font-size: 18px;
+  font-weight: 600;
+  color: #000;
+}
+
+.user-icon {
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  background: #f0f0f0;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  font-size: 18px;
+}
+
+.dashboard-body {
+  padding: 26px;
+}
+
+.dashboard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.dashboard-title {
+  color: #000000;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.dashboard-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dashboard-input,
+.dashboard-select {
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #cfcfcf;
+  border-radius: 4px;
+  outline: none;
+  background: #fff;
+}
+
+.new-po-btn {
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 6px;
+  background: #000;
+  color: #fff;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+  background: #fff;
+  padding: 10px;
+}
+
+.dashboard-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.dashboard-table thead tr {
+  border-bottom: 2px solid #ff7a00;
+}
+
+.dashboard-table th {
+  text-align: left;
+  padding: 10px;
+  font-size: 14px;
+  color: #000;
+  font-weight: 600;
+}
+
+.dashboard-table td {
+  padding: 8px 10px;
+  font-size: 14px;
+  color: #000;
+}
+
+.table-icon {
+  cursor: pointer;
+  font-size: 16px;
+}

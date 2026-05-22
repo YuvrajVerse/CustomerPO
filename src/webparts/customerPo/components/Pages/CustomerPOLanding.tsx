@@ -65,7 +65,7 @@ const InitiatorLanding: React.FC<ICustomerPoProps> = (props) => {
           <div className="dashboard-container">
             <div
               className="dashboard-card"
-              // onClick={() => history.push("/UserDashboard")}
+              onClick={() => history.push("/UserDashboard")}
             >
               User Dashboard
             </div>
