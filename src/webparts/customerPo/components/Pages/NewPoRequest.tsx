@@ -5,7 +5,8 @@ import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
 import { useHistory } from "react-router-dom";
-
+import sonaLogo from "../../assets/Images/SonaLogo.jpg";
+import userLogo from "../../assets/Images/userLogo.png";
 import type { ICustomerPoProps } from "../ICustomerPoProps";
 
 import EmployeeMasterOps from "../../services/BAL/EmployeeMaster";
@@ -237,13 +238,17 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       <div className="po-main">
         <div className="po-header">
           <div className="header-left">
-            <div className="company-logo">LOGO</div>
+            <div className="company-logo">
+              <img src={sonaLogo} alt="Company Logo" />
+            </div>
           </div>
 
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
 
-            <div className="user-icon">👤</div>
+            <div className="user-icon">
+              <img src={userLogo} alt="User Logo" />
+            </div>
           </div>
         </div>
 

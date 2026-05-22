@@ -1,18 +1,30 @@
-// ── Layout ───────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// MAIN PAGE LAYOUT
+// Sidebar + Main Content Structure
+// ─────────────────────────────────────────────────────────────
+
 .po-wrapper {
   display: flex;
   height: 100vh;
   overflow: hidden;
 }
 
+// ─────────────────────────────────────────────────────────────
+// LEFT SIDEBAR
+// ─────────────────────────────────────────────────────────────
+
 .po-sidebar {
   width: 220px;
-  transition: width 0.3s ease;
-  background: #1e3a5f;
+  background: #000000;
   flex-shrink: 0;
+  transition: width 0.3s ease;
 
-  &.close { width: 48px; }
+  // Sidebar collapsed state
+  &.close {
+    width: 48px;
+  }
 
+  // Hamburger/Menu icon
   .menu-icon {
     padding: 16px;
     color: #fff;
@@ -20,6 +32,10 @@
     font-size: 18px;
   }
 }
+
+// ─────────────────────────────────────────────────────────────
+// MAIN CONTENT AREA
+// ─────────────────────────────────────────────────────────────
 
 .po-main {
   flex: 1;
@@ -29,35 +45,80 @@
   background: #f5f6fa;
 }
 
-// ── Header ───────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// TOP HEADER
+// Sticky header with company logo + user info
+// ─────────────────────────────────────────────────────────────
+
 .po-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
-  background: #fff;
+
+  padding: 10px 20px;
+  background: #ffffff;
+
   border-bottom: 1px solid #e0e0e0;
+
+  // Makes header stay fixed on scroll
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 100;
 
-  .company-logo {
-    font-weight: 700;
-    font-size: 20px;
-    color: #1e3a5f;
+  min-height: 64px;
+  box-sizing: border-box;
+
+  // ── Left Side : Company Logo ──
+  .header-left {
+    display: flex;
+    align-items: center;
   }
 
+  .company-logo {
+    display: flex;
+    align-items: center;
+
+    img {
+      height: 36px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+  }
+
+  // ── Right Side : Username + User Image ──
   .header-right {
     display: flex;
     align-items: center;
     gap: 10px;
 
-    .user-name { font-size: 14px; color: #444; }
-    .user-icon  { font-size: 22px; }
+    .user-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: #444;
+    }
+
+    .user-icon {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      img {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 1px solid #dcdcdc;
+        display: block;
+      }
+    }
   }
 }
 
-// ── Body ─────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// PAGE BODY
+// ─────────────────────────────────────────────────────────────
+
 .po-body {
   padding: 24px;
   display: flex;
@@ -65,152 +126,251 @@
   gap: 20px;
 }
 
+// ─────────────────────────────────────────────────────────────
+// PAGE TITLE
+// ─────────────────────────────────────────────────────────────
+
 .page-header {
   .page-title {
+    margin: 0;
     font-size: 22px;
     font-weight: 700;
     color: #1e3a5f;
-    margin: 0;
   }
 }
 
-// ── Form Container ────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// FORM CARD / CONTAINER
+// ─────────────────────────────────────────────────────────────
+
 .form-container {
-  background: #fff;
+  background: #ffffff;
   border-radius: 8px;
   padding: 20px 24px;
+
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
+
+// ─────────────────────────────────────────────────────────────
+// SECTION HEADINGS
+// ─────────────────────────────────────────────────────────────
 
 .section-heading {
   font-size: 15px;
   font-weight: 600;
-  color: #fff;
-  background: #1e3a5f;
+
+  color: #ffffff;
+  background: #000000;
+
   padding: 8px 14px;
   border-radius: 4px;
   margin-bottom: 16px;
 
-  &.black-heading { background: #333; }
+  &.black-heading {
+    background: #000000;
+  }
 }
 
-// ── Requestor Grid — 4 columns ────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// REQUESTOR DETAILS GRID
+// 4 column responsive layout
+// ─────────────────────────────────────────────────────────────
+
 .requestor-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px 20px;
 
-  @media (max-width: 1024px) { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 640px)  { grid-template-columns: 1fr; }
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
 }
 
-// ── Basic PO Grid — 4 columns ─────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// BASIC PO DETAILS GRID
+// ─────────────────────────────────────────────────────────────
+
 .basic-po-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 14px 20px;
 
-  @media (max-width: 1024px) { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 640px)  { grid-template-columns: 1fr; }
+  @media (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
 }
 
-// ── Field ─────────────────────────────────────────────────────────────────────
+// ─────────────────────────────────────────────────────────────
+// FORM FIELD STYLING
+// ─────────────────────────────────────────────────────────────
+
 .requestor-field {
   display: flex;
   flex-direction: column;
   gap: 5px;
 
-  &.col-span-2 { grid-column: span 2; }
+  // Used when field should take 2 columns
+  &.col-span-2 {
+    grid-column: span 2;
+  }
 
+  // Label Styling
   label {
     font-size: 12px;
     font-weight: 600;
-    color: #555;
+    color: #000000;
+
     text-transform: uppercase;
     letter-spacing: 0.4px;
   }
 
+  // Input Styling
   input {
     height: 36px;
     padding: 0 10px;
+
     border: 1px solid #d0d5dd;
     border-radius: 5px;
+
     font-size: 13px;
     color: #333;
-    background: #fff;
+    background: #ffffff;
+
     outline: none;
     transition: border-color 0.2s;
 
-    &:focus        { border-color: #1e3a5f; box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1); }
-    &:disabled     { background: #f0f2f5; color: #666; cursor: not-allowed; }
-    &[type="date"] { color: #333; }
+    // Focus Effect
+    &:focus {
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+    }
 
+    // Disabled Inputs
+    &:disabled {
+      background: #f0f2f5;
+      color: #666;
+      cursor: not-allowed;
+    }
+
+    // Date Input Text Color
+    &[type="date"] {
+      color: #333;
+    }
+
+    // Remove number input arrows
     &[type="number"] {
       -moz-appearance: textfield;
+
       &::-webkit-inner-spin-button,
-      &::-webkit-outer-spin-button { display: none; }
+      &::-webkit-outer-spin-button {
+        display: none;
+      }
     }
   }
 }
 
-.required { color: #e53935; margin-left: 2px; }
-
-// ── Buttons ───────────────────────────────────────────────────────────────────
-.bottom-btn-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 12px;
-  padding: 4px 0 8px;
+// Required field red star
+.required {
+  color: #e53935;
+  margin-left: 2px;
 }
 
-// Shared base
+// ─────────────────────────────────────────────────────────────
+// BOTTOM ACTION BUTTONS
+// ─────────────────────────────────────────────────────────────
+
+.bottom-btn-wrapper {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 12px;
+  padding: 4px 0 8px;
+
+  flex-wrap: wrap;
+}
+
+// ─────────────────────────────────────────────────────────────
+// COMMON BUTTON STYLING
+// ─────────────────────────────────────────────────────────────
+
 .draft-btn,
 .submit-btn-new,
 .exit-btn {
   height: 38px;
   min-width: 130px;
   padding: 0 20px;
-  font-size: 14px;
-  font-weight: 600;
+
   border: none;
   border-radius: 5px;
-  cursor: pointer;
-  justify-content: center;
-  transition: background 0.2s, opacity 0.2s, transform 0.1s;
+
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: 0.3px;
 
+  cursor: pointer;
+
+  transition:
+    background 0.2s,
+    opacity 0.2s,
+    transform 0.1s;
+
+  // Disabled Button State
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
     transform: none;
   }
 
+  // Click Press Effect
   &:not(:disabled):active {
     transform: translateY(1px);
   }
 }
 
-// Save as Draft — blue
+// ─────────────────────────────────────────────────────────────
+// SAVE DRAFT BUTTON
+// ─────────────────────────────────────────────────────────────
+
 .draft-btn {
   background-color: #0078d4;
-  color: #fff;
+  color: #ffffff;
 
-  &:not(:disabled):hover { background-color: #006cbf; }
+  &:not(:disabled):hover {
+    background-color: #006cbf;
+  }
 }
 
-// Submit — green
+// ─────────────────────────────────────────────────────────────
+// SUBMIT BUTTON
+// ─────────────────────────────────────────────────────────────
+
 .submit-btn-new {
   background-color: #107c10;
-  color: #fff;
+  color: #ffffff;
 
-  &:not(:disabled):hover { background-color: #0a6a0a; }
+  &:not(:disabled):hover {
+    background-color: #0a6a0a;
+  }
 }
 
-// Exit — red
+// ─────────────────────────────────────────────────────────────
+// EXIT BUTTON
+// ─────────────────────────────────────────────────────────────
+
 .exit-btn {
   background-color: #d32f2f;
-  color: #fff;
+  color: #ffffff;
 
-  &:not(:disabled):hover { background-color: #b71c1c; }
+  &:not(:disabled):hover {
+    background-color: #b71c1c;
+  }
 }
