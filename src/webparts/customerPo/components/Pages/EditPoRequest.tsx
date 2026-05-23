@@ -1,0 +1,716 @@
+// EditPoRequest.tsx
+
+import * as React from "react";
+
+import { faBars, faPlus, faTimes } from "@fortawesome/free-solid-svg-icons";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+import { useHistory, useParams } from "react-router-dom";
+
+import Swal from "sweetalert2";
+
+import sonaLogo from "../../assets/Images/SonaLogo.jpg";
+import userLogo from "../../assets/Images/userLogo.png";
+
+import type { ICustomerPoProps } from "../ICustomerPoProps";
+
+import CustomerPOOps from "../../services/BAL/CustomerPOMaster";
+
+import "../Pages/CSS/EditPoRequest.scss";
+
+interface IRouteParams {
+  requestId: string;
+}
+
+interface IGridRow {
+  id: number;
+
+  ItemName: string;
+
+  ItemCode: string;
+
+  PlantUnit: string;
+
+  DeliveryLocation: string;
+
+  Quantity: string;
+
+  Amount: string;
+
+  ItemAmount: string;
+
+  GST: string;
+
+  GSTAmount: string;
+
+  TotalAmount: string;
+}
+
+const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
+  const history = useHistory();
+
+  const { requestId } = useParams<IRouteParams>();
+
+  const decodedRequestId = decodeURIComponent(requestId);
+
+  const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
+
+  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
+
+  const [isLoading, setIsLoading] = React.useState(false);
+
+  const [poData, setPoData] = React.useState<any>(null);
+
+  const [extraFields, setExtraFields] = React.useState({
+    POCategory: "",
+
+    PODescription: "",
+
+    VendorCode: "",
+
+    VendorName: "",
+
+    VendorState: "",
+
+    VendorAddress: "",
+
+    PaymentTerms: "",
+
+    SupplyByDate: "",
+
+    RequestorRemarks: "",
+  });
+
+  const [gridRows, setGridRows] = React.useState<IGridRow[]>([
+    {
+      id: 1,
+
+      ItemName: "",
+
+      ItemCode: "",
+
+      PlantUnit: "",
+
+      DeliveryLocation: "",
+
+      Quantity: "",
+
+      Amount: "",
+
+      ItemAmount: "",
+
+      GST: "",
+
+      GSTAmount: "",
+
+      TotalAmount: "",
+    },
+  ]);
+
+  React.useEffect(() => {
+    getPOData();
+  }, []);
+
+  // FETCH DATA
+
+  const getPOData = async (): Promise<void> => {
+    setIsLoading(true);
+
+    try {
+      const response = await customerPOOps.getCustomerPOData(
+        `CustomerPORequestID eq '${decodedRequestId}'`,
+
+        {
+          column: "Id",
+          isAscending: false,
+        },
+
+        props,
+      );
+
+      if (response.length > 0) {
+        setPoData(response[0]);
+      }
+    } catch (error) {
+      console.error("Fetch Error :", error);
+
+      Swal.fire({
+        title: "Error",
+
+        text: "Failed to fetch PO details.",
+
+        icon: "error",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // SIDEBAR
+
+  const toggleSidebar = (): void => {
+    setIsSidebarOpen((prev) => !prev);
+  };
+
+  // EXTRA FIELD CHANGE
+
+  const handleExtraFieldChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): void => {
+    const { name, value } = e.target;
+
+    setExtraFields((prev) => ({
+      ...prev,
+
+      [name]: value,
+    }));
+  };
+
+  // GRID CHANGE
+
+  const handleGridChange = (
+    rowId: number,
+
+    field: keyof IGridRow,
+
+    value: string,
+  ): void => {
+    setGridRows((prev) =>
+      prev.map((row) =>
+        row.id === rowId
+          ? {
+              ...row,
+
+              [field]: value,
+            }
+          : row,
+      ),
+    );
+  };
+
+  // ADD ROW
+
+  const addRow = (): void => {
+    const newRow: IGridRow = {
+      id: Date.now(),
+
+      ItemName: "",
+
+      ItemCode: "",
+
+      PlantUnit: "",
+
+      DeliveryLocation: "",
+
+      Quantity: "",
+
+      Amount: "",
+
+      ItemAmount: "",
+
+      GST: "",
+
+      GSTAmount: "",
+
+      TotalAmount: "",
+    };
+
+    setGridRows((prev) => [...prev, newRow]);
+  };
+
+  // DELETE ROW
+
+  const deleteRow = (id: number): void => {
+    setGridRows((prev) => prev.filter((row) => row.id !== id));
+  };
+
+  // READ ONLY FIELD
+
+  const ReadOnlyField: React.FC<{
+    label: string;
+
+    value: string;
+  }> = ({ label, value }) => (
+    <div className="requestor-field">
+      <label>{label}</label>
+
+      <input type="text" value={isLoading ? "Loading..." : value} disabled />
+    </div>
+  );
+
+  return (
+    <section className="po-wrapper">
+      {/* SIDEBAR */}
+
+      <div className={`po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
+        <div className="menu-icon" onClick={toggleSidebar}>
+          <FontAwesomeIcon icon={faBars} />
+        </div>
+      </div>
+
+      {/* MAIN */}
+
+      <div className="po-main">
+        {/* HEADER */}
+
+        <div className="po-header">
+          <div className="header-left">
+            <div className="company-logo">
+              <img src={sonaLogo} alt="Company Logo" />
+            </div>
+          </div>
+
+          <div className="header-right">
+            <span className="user-name">{props.userDisplayName}</span>
+
+            <div className="user-icon">
+              <img src={userLogo} alt="User Logo" />
+            </div>
+          </div>
+        </div>
+
+        {/* BODY */}
+
+        <div className="po-body">
+          <div className="page-header">
+            <h2 className="page-title">Edit PO Request</h2>
+          </div>
+
+          {/* REQUESTOR INFORMATION */}
+
+          <div className="form-container">
+            <div className="section-heading">Requestor Information</div>
+
+            <div className="requestor-grid">
+              <ReadOnlyField
+                label="Employee Code"
+                value={poData?.EmployeeCode || ""}
+              />
+
+              <ReadOnlyField
+                label="Employee Name"
+                value={poData?.EmployeeName || ""}
+              />
+
+              <ReadOnlyField
+                label="Department"
+                value={poData?.Department || ""}
+              />
+
+              <ReadOnlyField
+                label="Employee Status"
+                value={poData?.EmployeeStatus || ""}
+              />
+
+              <ReadOnlyField label="Division" value={poData?.Division || ""} />
+
+              <ReadOnlyField label="Location" value={poData?.Location || ""} />
+
+              <ReadOnlyField
+                label="Contact No."
+                value={poData?.ContactNo || ""}
+              />
+
+              <ReadOnlyField
+                label="Request Date"
+                value={poData?.RequestDate || ""}
+              />
+
+              <div className="requestor-field col-span-2">
+                <label>Email</label>
+
+                <input
+                  type="text"
+                  value={isLoading ? "Loading..." : poData?.Email || ""}
+                  disabled
+                />
+              </div>
+
+              <ReadOnlyField label="RM" value={poData?.RM || ""} />
+
+              <ReadOnlyField label="HOD" value={poData?.HOD || ""} />
+            </div>
+          </div>
+
+          {/* PURCHASE ORDER DETAILS */}
+
+          <div className="form-container second-form">
+            <div className="section-heading black-heading">
+              Purchase Order Details Entry
+            </div>
+
+            <div className="basic-po-grid">
+              {/* PO NUMBER */}
+
+              <div className="requestor-field">
+                <label>PO Number</label>
+
+                <input
+                  type="text"
+                  value={isLoading ? "Loading..." : poData?.PONumber || ""}
+                  disabled
+                />
+              </div>
+
+              {/* CUSTOMER NAME */}
+
+              <div className="requestor-field">
+                <label>Customer Name</label>
+
+                <input
+                  type="text"
+                  value={isLoading ? "Loading..." : poData?.CustomerName || ""}
+                  disabled
+                />
+              </div>
+
+              {/* PO DATE */}
+
+              <div className="requestor-field">
+                <label>PO Date</label>
+
+                <input
+                  type="date"
+                  value={poData?.PODate ? poData.PODate.split("T")[0] : ""}
+                  disabled
+                />
+              </div>
+
+              {/* PO AMOUNT */}
+
+              <div className="requestor-field">
+                <label>PO Amount</label>
+
+                <input
+                  type="text"
+                  value={isLoading ? "Loading..." : poData?.POAmount || ""}
+                  disabled
+                />
+              </div>
+
+              {/* PO CATEGORY */}
+
+              <div className="requestor-field">
+                <label>PO Category</label>
+
+                <input
+                  type="text"
+                  name="POCategory"
+                  value={extraFields.POCategory}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter PO Category"
+                />
+              </div>
+
+              {/* PO DESCRIPTION */}
+
+              <div className="requestor-field">
+                <label>PO Description</label>
+
+                <input
+                  type="text"
+                  name="PODescription"
+                  value={extraFields.PODescription}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter PO Description"
+                />
+              </div>
+
+              {/* VENDOR CODE */}
+
+              <div className="requestor-field">
+                <label>Vendor Code</label>
+
+                <input
+                  type="text"
+                  name="VendorCode"
+                  value={extraFields.VendorCode}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter Vendor Code"
+                />
+              </div>
+
+              {/* VENDOR NAME */}
+
+              <div className="requestor-field">
+                <label>Vendor Name</label>
+
+                <input
+                  type="text"
+                  name="VendorName"
+                  value={extraFields.VendorName}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter Vendor Name"
+                />
+              </div>
+
+              {/* VENDOR STATE */}
+
+              <div className="requestor-field">
+                <label>Vendor State</label>
+
+                <input
+                  type="text"
+                  name="VendorState"
+                  value={extraFields.VendorState}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter Vendor State"
+                />
+              </div>
+
+              {/* VENDOR ADDRESS */}
+
+              <div className="requestor-field col-span-2">
+                <label>Vendor Address</label>
+
+                <input
+                  type="text"
+                  name="VendorAddress"
+                  value={extraFields.VendorAddress}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter Vendor Address"
+                />
+              </div>
+
+              {/* PAYMENT TERMS */}
+
+              <div className="requestor-field">
+                <label>Payment Terms</label>
+
+                <input
+                  type="text"
+                  name="PaymentTerms"
+                  value={extraFields.PaymentTerms}
+                  onChange={handleExtraFieldChange}
+                  placeholder="Enter Payment Terms"
+                />
+              </div>
+
+              {/* SUPPLY BY DATE */}
+
+              <div className="requestor-field">
+                <label>Supply By Date</label>
+
+                <input
+                  type="date"
+                  name="SupplyByDate"
+                  value={extraFields.SupplyByDate}
+                  onChange={handleExtraFieldChange}
+                />
+              </div>
+              <div className="requestor-field">
+                <label>Add Attachment</label>
+
+                <input type="file" name="Attachment" />
+              </div>
+            </div>
+
+            {/* TABLE */}
+
+            <div className="table-wrapper">
+              <table className="po-table">
+                <thead>
+                  <tr>
+                    <th>Item Name</th>
+
+                    <th>Item Code</th>
+
+                    <th>Plant / Unit</th>
+
+                    <th>Delivery Location</th>
+
+                    <th>Quantity</th>
+
+                    <th>Amount</th>
+
+                    <th>Item Amount</th>
+
+                    <th>GST</th>
+
+                    <th>GST Amount</th>
+
+                    <th>Total Amount</th>
+
+                    <th>Action</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {gridRows.map((row) => (
+                    <tr key={row.id}>
+                      <td>
+                        <input
+                          value={row.ItemName}
+                          onChange={(e) =>
+                            handleGridChange(row.id, "ItemName", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.ItemCode}
+                          onChange={(e) =>
+                            handleGridChange(row.id, "ItemCode", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.PlantUnit}
+                          onChange={(e) =>
+                            handleGridChange(
+                              row.id,
+                              "PlantUnit",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.DeliveryLocation}
+                          onChange={(e) =>
+                            handleGridChange(
+                              row.id,
+                              "DeliveryLocation",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.Quantity}
+                          onChange={(e) =>
+                            handleGridChange(row.id, "Quantity", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.Amount}
+                          onChange={(e) =>
+                            handleGridChange(row.id, "Amount", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.ItemAmount}
+                          onChange={(e) =>
+                            handleGridChange(
+                              row.id,
+                              "ItemAmount",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.GST}
+                          onChange={(e) =>
+                            handleGridChange(row.id, "GST", e.target.value)
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.GSTAmount}
+                          onChange={(e) =>
+                            handleGridChange(
+                              row.id,
+                              "GSTAmount",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td>
+                        <input
+                          value={row.TotalAmount}
+                          onChange={(e) =>
+                            handleGridChange(
+                              row.id,
+                              "TotalAmount",
+                              e.target.value,
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td className="action-cell">
+                        <button
+                          className="icon-btn add-btn"
+                          onClick={addRow}
+                          type="button"
+                        >
+                          <FontAwesomeIcon icon={faPlus} />
+                        </button>
+
+                        <button
+                          className="icon-btn delete-btn"
+                          onClick={() => deleteRow(row.id)}
+                          type="button"
+                        >
+                          <FontAwesomeIcon icon={faTimes} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* REMARKS */}
+
+            <div className="remarks-section">
+              <div className="requestor-field remarks-field">
+                <label>Requestor Remarks</label>
+
+                <textarea
+                  name="RequestorRemarks"
+                  value={extraFields.RequestorRemarks}
+                  onChange={(e) =>
+                    setExtraFields((prev) => ({
+                      ...prev,
+                      RequestorRemarks: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter Remarks"
+                />
+              </div>
+            </div>
+
+            {/* BUTTONS */}
+
+            <div className="bottom-btn-wrapper">
+              <button className="draft-btn">Save as Draft</button>
+
+              <button className="submit-btn-new">Submit</button>
+
+              <button
+                className="exit-btn"
+                onClick={() => history.push("/UserDashboard")}
+              >
+                Exit
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default EditPoRequest;

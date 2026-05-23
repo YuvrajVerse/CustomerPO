@@ -7,6 +7,7 @@ import { HashRouter, Switch, Route } from "react-router-dom";
 import InitiatorLanding from "./Pages/CustomerPOLanding";
 import UserDashboard from "./Pages/UserDashboard";
 import NewPoRequest from "./Pages/NewPoRequest";
+import EditPoRequest from "./Pages/EditPoRequest";
 export default class CustomerPo extends React.Component<ICustomerPoProps> {
   public render(): React.ReactElement<ICustomerPoProps> {
     const { hasTeamsContext } = this.props;
@@ -21,6 +22,7 @@ export default class CustomerPo extends React.Component<ICustomerPoProps> {
             <Route exact path="/" render={() => <InitiatorLanding {...this.props} />}/>
             <Route exact path="/UserDashboard" render={() => <UserDashboard {...this.props} />}/>
             <Route exact path="/NewPoRequest" render={() => <NewPoRequest {...this.props} />}/>
+            <Route exact path="/EditPoRequest" render={() => <EditPoRequest {...this.props} />}/>
           </Switch>
         </HashRouter>
       </section>

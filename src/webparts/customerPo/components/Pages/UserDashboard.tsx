@@ -28,7 +28,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
 
-  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>([]);
+  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>(
+    [],
+  );
   const [filteredData, setFilteredData] = React.useState<ICustomerPOItem[]>([]);
 
   const [searchText, setSearchText] = React.useState("");
@@ -51,7 +53,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       const response = await customerPOOps.getCustomerPOData(
         `Email eq '${props.userEmail}'`,
         { column: "Created", isAscending: false },
-        props
+        props,
       );
 
       setDashboardData(response || []);
@@ -79,7 +81,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           item.CustomerPORequestID?.toLowerCase().includes(search) ||
           item.PONumber?.toLowerCase().includes(search) ||
           item.CustomerName?.toLowerCase().includes(search) ||
-          item.Status?.toLowerCase().includes(search)
+          item.Status?.toLowerCase().includes(search),
       );
     }
 
@@ -96,7 +98,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   const paginatedData = filteredData.slice(
     (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
+    currentPage * itemsPerPage,
   );
 
   const changePage = (page: number) => {
@@ -128,7 +130,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="dashboard-wrapper">
-
       {/* ✅ BLACK LOADER (ADDED ONLY) */}
       {isLoading && (
         <div className="black-loader-overlay">
@@ -143,7 +144,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       </div>
 
       <div className="dashboard-main">
-
         <div className="dashboard-header">
           <div className="header-left">
             <div className="company-logo">
@@ -160,7 +160,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
         </div>
 
         <div className="dashboard-body">
-
           {/* <div className="dashboard-top">
             <h2 className="dashboard-title">User Dashboard</h2>
           </div> */}
@@ -180,7 +179,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
             >
               <option value="All">Status</option>
               <option value="Saved as Draft">Saved as Draft</option>
-              <option value="Update PO Information">Update PO Information</option>
+              <option value="Update PO Information">
+                Update PO Information
+              </option>
             </select>
 
             <button
@@ -193,7 +194,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           </div>
 
           <div className="table-card">
-
             {/* <div className="table-header">
               <h3>Customer PO Requests</h3>
               <span>Total Records : {filteredData.length}</span>
@@ -234,7 +234,15 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                         </td>
 
                         <td>
-                          <button className="action-btn edit-btn">
+                          <button
+                            className="action-btn edit-btn"
+                            onClick={() =>
+                              history.push({
+                                pathname: "/EditPoRequest",
+                                state: { item },
+                              })
+                            }
+                          >
                             <FontAwesomeIcon icon={faPenToSquare} />
                           </button>
                         </td>
@@ -249,7 +257,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                         <td>{item.CurrentApprover || "-"}</td>
 
                         <td>
-                          <span className={`status-badge ${getStatusClass(item.Status)}`}>
+                          <span
+                            className={`status-badge ${getStatusClass(item.Status)}`}
+                          >
                             {item.Status}
                           </span>
                         </td>
@@ -263,7 +273,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
             {/* ✅ PAGINATION UI (ADDED ONLY) */}
             {filteredData.length > 0 && (
               <div className="pagination-wrapper">
-
                 <button
                   className="page-btn"
                   disabled={currentPage === 1}
@@ -289,10 +298,8 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                 >
                   Next
                 </button>
-
               </div>
             )}
-
           </div>
         </div>
       </div>
