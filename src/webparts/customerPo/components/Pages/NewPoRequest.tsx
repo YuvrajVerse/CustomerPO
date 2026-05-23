@@ -1,68 +1,104 @@
-// NewPoRequest.tsx
-
 import * as React from "react";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Swal from "sweetalert2";
 import { useHistory } from "react-router-dom";
+
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
+
 import type { ICustomerPoProps } from "../ICustomerPoProps";
 
 import EmployeeMasterOps from "../../services/BAL/EmployeeMaster";
+
 import CustomerPOOps, {
   ICustomerPOPayload,
 } from "../../services/BAL/CustomerPOMaster";
 
+import CustomerPORequestIDMasterOps from "../../services/BAL/CustomerPOIncrementalIDMaster";
+
 import "../Pages/CSS/NewPoRequest.scss";
 
 const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
+
   const history = useHistory();
 
-  const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
-  const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
+  const employeeMasterOps = React.useMemo(
+    () => EmployeeMasterOps(),
+    [],
+  );
 
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
-  const [isLoading, setIsLoading] = React.useState(false);
-  const [isSaving, setIsSaving] = React.useState(false);
+  const customerPOOps = React.useMemo(
+    () => CustomerPOOps(),
+    [],
+  );
 
-  const [employeeData, setEmployeeData] = React.useState({
-    EmployeeCode: "",
-    EmployeeName: "",
-    Division: "",
-    Location: "",
-    EmployeeEmail: "",
-    ReportingManager: "",
-    HOD: "",
-    ContactNo: "",
-    EmployeeStatus: "",
-    Department: "",
-  });
+  const requestIDOps = React.useMemo(
+    () => CustomerPORequestIDMasterOps(),
+    [],
+  );
 
-  const [poDetails, setPoDetails] = React.useState({
-    PONumber: "",
-    CustomerName: "",
-    PODate: "",
-    POAmount: "",
-  });
+  const [isSidebarOpen, setIsSidebarOpen] =
+    React.useState(true);
+
+  const [isLoading, setIsLoading] =
+    React.useState(false);
+
+  const [isSaving, setIsSaving] =
+    React.useState(false);
+
+  const currentDate =
+    new Date().toISOString().split("T")[0];
+
+  const [employeeData, setEmployeeData] =
+    React.useState({
+      EmployeeCode: "",
+      EmployeeName: "",
+      Division: "",
+      Location: "",
+      EmployeeEmail: "",
+      ReportingManager: "",
+      HOD: "",
+      ContactNo: "",
+      EmployeeStatus: "",
+      Department: "",
+      RequestDate: currentDate,
+    });
+
+  const [poDetails, setPoDetails] =
+    React.useState({
+      PONumber: "",
+      CustomerName: "",
+      PODate: "",
+      POAmount: "",
+    });
 
   React.useEffect(() => {
+
     if (props.userEmail) {
       getEmployeeDetails();
     }
+
   }, [props.userEmail]);
 
+  // ─────────────────────────────────────────────
+  // FETCH EMPLOYEE DETAILS
+  // ─────────────────────────────────────────────
   const getEmployeeDetails = async (): Promise<void> => {
+
     setIsLoading(true);
 
     try {
-      const response = await employeeMasterOps.getEmployeeMasterData(
-        `Employee/EMail eq '${props.userEmail}'`,
-        "",
-        props,
-      );
+
+      const response =
+        await employeeMasterOps.getEmployeeMasterData(
+          `Employee/EMail eq '${props.userEmail}'`,
+          "",
+          props,
+        );
 
       if (response.length > 0) {
+
         const emp = response[0];
 
         setEmployeeData({
@@ -76,26 +112,44 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           ContactNo: emp.ContactNo || "",
           EmployeeStatus: emp.EmployeeStatus || "",
           Department: emp.Department || "",
+          RequestDate: currentDate,
         });
       }
+
     } catch (error) {
-      console.error("Employee fetch error:", error);
+
+      console.error(
+        "Employee fetch error:",
+        error,
+      );
 
       Swal.fire({
         title: "Error",
         text: "Failed to load employee details.",
         icon: "error",
       });
+
     } finally {
+
       setIsLoading(false);
     }
   };
 
+  // ─────────────────────────────────────────────
+  // TOGGLE SIDEBAR
+  // ─────────────────────────────────────────────
   const toggleSidebar = (): void => {
+
     setIsSidebarOpen((prev) => !prev);
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
+  // ─────────────────────────────────────────────
+  // HANDLE INPUT CHANGE
+  // ─────────────────────────────────────────────
+  const handleChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): void => {
+
     const { name, value } = e.target;
 
     setPoDetails((prev) => ({
@@ -104,288 +158,611 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }));
   };
 
-  const buildPayload = (isDraft: boolean): ICustomerPOPayload => ({
-    Title: `PO-${poDetails.PONumber || "DRAFT"}-${Date.now()}`,
+  // ─────────────────────────────────────────────
+  // GENERATE UNIQUE REQUEST ID
+  // FORMAT : CPO/26/00001
+  // ─────────────────────────────────────────────
+  const generateCustomerPORequestID =
+    async (): Promise<string> => {
 
-    RequestDate: new Date().toISOString(),
+      try {
 
-    EmployeeCode: employeeData.EmployeeCode,
+        const currentYear =
+          new Date().getFullYear();
 
-    EmployeeName: employeeData.EmployeeName,
+        const fy =
+          String(currentYear).slice(-2);
 
-    Email: employeeData.EmployeeEmail,
+        const incrementalData =
+          await requestIDOps.getCustomerPOIncrementalIDData(
+            "",
+            {
+              column: "Id",
+              isAscending: false,
+            },
+            props,
+          );
 
-    ContactNo: employeeData.ContactNo ? Number(employeeData.ContactNo) : null,
+        let nextNumber = 1;
 
-    Division: employeeData.Division,
+        if (
+          incrementalData &&
+          incrementalData.length > 0
+        ) {
 
-    Location: employeeData.Location,
+          nextNumber =
+            Number(
+              incrementalData[0].IncrementalID,
+            ) + 1;
+        }
 
-    RM: employeeData.ReportingManager,
+        // KEEP ONLY 5 DIGITS
+        let paddedNumber =
+          nextNumber.toString();
 
-    HOD: employeeData.HOD,
+        while (paddedNumber.length < 5) {
+          paddedNumber =
+            "0" + paddedNumber;
+        }
 
-    EmployeeStatus: employeeData.EmployeeStatus,
+        // SAVE INCREMENTAL VALUE
+        await requestIDOps.createCustomerPOIncrementalID(
+          {
+            // Title: `INC-${nextNumber}`,
 
-    PONumber: poDetails.PONumber,
+            IncrementalID:
+              nextNumber.toString(),
+          },
+          props,
+        );
 
-    CustomerPORequestID: poDetails.PONumber,
+        return `CPO/${fy}/${paddedNumber}`;
 
-    CustomerName: poDetails.CustomerName,
+      } catch (error) {
 
-    PODate: poDetails.PODate || null,
+        console.error(
+          "Generate Request ID Error:",
+          error,
+        );
 
-    POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
+        throw error;
+      }
+    };
 
-    Status: isDraft ? "Saved As Draft" : "Update PO Information",
+  // ─────────────────────────────────────────────
+  // BUILD PAYLOAD
+  // ─────────────────────────────────────────────
+  const buildPayload = (
+    isDraft: boolean,
+    requestID: string,
+  ): ICustomerPOPayload => ({
 
-    CurrentApprover: isDraft ? "" : employeeData.ReportingManager,
+    // KEEP TITLE EMPTY
+    Title: "",
+
+    RequestDate:
+      employeeData.RequestDate,
+
+    EmployeeCode:
+      employeeData.EmployeeCode,
+
+    EmployeeName:
+      employeeData.EmployeeName,
+
+    Email:
+      employeeData.EmployeeEmail,
+
+    ContactNo:
+      employeeData.ContactNo
+        ? Number(employeeData.ContactNo)
+        : null,
+
+    Division:
+      employeeData.Division,
+
+    Location:
+      employeeData.Location,
+
+    RM:
+      employeeData.ReportingManager,
+
+    HOD:
+      employeeData.HOD,
+
+    EmployeeStatus:
+      employeeData.EmployeeStatus,
+
+    // USER ENTERED PO NUMBER
+    PONumber:
+      poDetails.PONumber,
+
+    // SYSTEM GENERATED REQUEST ID
+    CustomerPORequestID:
+      requestID,
+
+    CustomerName:
+      poDetails.CustomerName,
+
+    PODate:
+      poDetails.PODate || null,
+
+    POAmount:
+      poDetails.POAmount
+        ? Number(poDetails.POAmount)
+        : null,
+
+    Status: isDraft
+      ? "Saved as Draft"
+      : "Update PO Information",
+
+    CurrentApprover: isDraft
+      ? ""
+      : employeeData.ReportingManager,
 
     WorkflowHistory: "",
   });
 
-  const handleSaveAsDraft = async (): Promise<void> => {
-    setIsSaving(true);
+  // ─────────────────────────────────────────────
+  // SAVE AS DRAFT
+  // ─────────────────────────────────────────────
+  const handleSaveAsDraft =
+    async (): Promise<void> => {
 
-    try {
-      const response = await customerPOOps.createCustomerPO(
-        buildPayload(true),
-        props,
-      );
+      setIsSaving(true);
 
-      const itemId = response?.data?.Id || response?.Id || response;
+      try {
 
-      Swal.fire({
-        title: "Draft Saved",
-        text: `Draft saved successfully. ID: ${itemId}`,
-        icon: "success",
-      });
-    } catch (error) {
-      console.error("Draft save error:", error);
+        const requestID =
+          await generateCustomerPORequestID();
 
-      Swal.fire({
-        title: "Error",
-        text: "Failed to save draft.",
-        icon: "error",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+        const response =
+          await customerPOOps.createCustomerPO(
+            buildPayload(
+              true,
+              requestID,
+            ),
+            props,
+          );
 
-  const handleSubmit = async (): Promise<void> => {
-    const { PONumber, CustomerName, PODate, POAmount } = poDetails;
+        const itemId =
+          response?.data?.Id ||
+          response?.Id ||
+          response;
 
-    if (!PONumber || !CustomerName || !PODate || !POAmount) {
-      Swal.fire({
-        title: "Validation Error",
-        text: "Please fill all required fields.",
-        icon: "warning",
-      });
+        Swal.fire({
+          title: "Draft Saved",
+          text:
+            `Draft saved successfully. ` +
+            `Request ID: ${requestID}`,
+          icon: "success",
+        });
 
-      return;
-    }
+        console.log(
+          "Saved Item ID:",
+          itemId,
+        );
 
-    setIsSaving(true);
+      } catch (error) {
 
-    try {
-      const response = await customerPOOps.createCustomerPO(
-        buildPayload(false),
-        props,
-      );
+        console.error(
+          "Draft save error:",
+          error,
+        );
 
-      const itemId = response?.data?.Id || response?.Id || response;
+        Swal.fire({
+          title: "Error",
+          text: "Failed to save draft.",
+          icon: "error",
+        });
 
-      Swal.fire({
-        title: "Success",
-        text: `PO Request submitted successfully. ID: ${itemId}`,
-        icon: "success",
-      }).then(() => {
-        history.push("/UserDashboard");
-      });
-    } catch (error) {
-      console.error("Submit error:", error);
+      } finally {
 
-      Swal.fire({
-        title: "Error",
-        text: "Failed to submit PO request.",
-        icon: "error",
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  };
+        setIsSaving(false);
+      }
+    };
 
+  // ─────────────────────────────────────────────
+  // SUBMIT REQUEST
+  // ─────────────────────────────────────────────
+  const handleSubmit =
+    async (): Promise<void> => {
+
+      const {
+        PONumber,
+        CustomerName,
+        PODate,
+        POAmount,
+      } = poDetails;
+
+      if (
+        !PONumber ||
+        !CustomerName ||
+        !PODate ||
+        !POAmount
+      ) {
+
+        Swal.fire({
+          title: "Validation Error",
+          text: "Please fill all required fields.",
+          icon: "warning",
+        });
+
+        return;
+      }
+
+      setIsSaving(true);
+
+      try {
+
+        const requestID =
+          await generateCustomerPORequestID();
+
+        const response =
+          await customerPOOps.createCustomerPO(
+            buildPayload(
+              false,
+              requestID,
+            ),
+            props,
+          );
+
+        const itemId =
+          response?.data?.Id ||
+          response?.Id ||
+          response;
+
+        Swal.fire({
+          title: "Success",
+          text:
+            `PO Request submitted successfully. ` +
+            `Request ID: ${requestID}`,
+          icon: "success",
+        }).then(() => {
+
+          history.push(
+            "/UserDashboard",
+          );
+        });
+
+        console.log(
+          "Submitted Item ID:",
+          itemId,
+        );
+
+      } catch (error) {
+
+        console.error(
+          "Submit error:",
+          error,
+        );
+
+        Swal.fire({
+          title: "Error",
+          text:
+            "Failed to submit PO request.",
+          icon: "error",
+        });
+
+      } finally {
+
+        setIsSaving(false);
+      }
+    };
+
+  // ─────────────────────────────────────────────
+  // READ ONLY FIELD
+  // ─────────────────────────────────────────────
   const ReadOnlyField: React.FC<{
     label: string;
     value: string;
-  }> = ({ label, value }) => (
+  }> = ({
+    label,
+    value,
+  }) => (
+
     <div className="requestor-field">
+
       <label>{label}</label>
 
-      <input type="text" value={isLoading ? "Loading..." : value} disabled />
+      <input
+        type="text"
+        value={
+          isLoading
+            ? "Loading..."
+            : value
+        }
+        disabled
+      />
+
     </div>
   );
 
   return (
+
     <section className="po-wrapper">
-      <div className={`po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
-        <div className="menu-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
+
+      {/* SIDEBAR */}
+      <div
+        className={`po-sidebar ${
+          isSidebarOpen
+            ? "open"
+            : "close"
+        }`}
+      >
+
+        <div
+          className="menu-icon"
+          onClick={toggleSidebar}
+        >
+
+          <FontAwesomeIcon
+            icon={faBars}
+          />
+
         </div>
+
       </div>
 
+      {/* MAIN */}
       <div className="po-main">
+
+        {/* HEADER */}
         <div className="po-header">
+
           <div className="header-left">
+
             <div className="company-logo">
-              <img src={sonaLogo} alt="Company Logo" />
+
+              <img
+                src={sonaLogo}
+                alt="Company Logo"
+              />
+
             </div>
+
           </div>
 
           <div className="header-right">
-            <span className="user-name">{props.userDisplayName}</span>
+
+            <span className="user-name">
+              {props.userDisplayName}
+            </span>
 
             <div className="user-icon">
-              <img src={userLogo} alt="User Logo" />
+
+              <img
+                src={userLogo}
+                alt="User Logo"
+              />
+
             </div>
+
           </div>
+
         </div>
 
+        {/* BODY */}
         <div className="po-body">
+
           <div className="page-header">
-            <h2 className="page-title">Basic PO Form</h2>
+
+            <h2 className="page-title">
+              Basic PO Form
+            </h2>
+
           </div>
 
+          {/* REQUESTOR INFORMATION */}
           <div className="form-container">
-            <div className="section-heading">Requestor Information</div>
+
+            <div className="section-heading">
+              Requestor Information
+            </div>
 
             <div className="requestor-grid">
+
               <ReadOnlyField
                 label="Employee Code"
-                value={employeeData.EmployeeCode}
+                value={
+                  employeeData.EmployeeCode
+                }
               />
 
               <ReadOnlyField
                 label="Employee Name"
-                value={employeeData.EmployeeName}
+                value={
+                  employeeData.EmployeeName
+                }
               />
 
               <ReadOnlyField
                 label="Department"
-                value={employeeData.Department}
+                value={
+                  employeeData.Department
+                }
               />
 
               <ReadOnlyField
                 label="Employee Status"
-                value={employeeData.EmployeeStatus}
+                value={
+                  employeeData.EmployeeStatus
+                }
               />
 
-              <ReadOnlyField label="Division" value={employeeData.Division} />
+              <ReadOnlyField
+                label="Division"
+                value={
+                  employeeData.Division
+                }
+              />
 
-              <ReadOnlyField label="Location" value={employeeData.Location} />
+              <ReadOnlyField
+                label="Location"
+                value={
+                  employeeData.Location
+                }
+              />
 
               <ReadOnlyField
                 label="Contact No."
-                value={employeeData.ContactNo}
+                value={
+                  employeeData.ContactNo
+                }
               />
 
-              <div className="requestor-field"></div>
+              <ReadOnlyField
+                label="Request Date"
+                value={
+                  employeeData.RequestDate
+                }
+              />
 
               <div className="requestor-field col-span-2">
+
                 <label>Email</label>
 
                 <input
                   type="text"
-                  value={isLoading ? "Loading..." : employeeData.EmployeeEmail}
+                  value={
+                    isLoading
+                      ? "Loading..."
+                      : employeeData.EmployeeEmail
+                  }
                   disabled
                 />
+
               </div>
 
               <ReadOnlyField
-                label="Reporting Manager"
-                value={employeeData.ReportingManager}
+                label="RM"
+                value={
+                  employeeData.ReportingManager
+                }
               />
 
-              <ReadOnlyField label="HOD" value={employeeData.HOD} />
+              <ReadOnlyField
+                label="HOD"
+                value={
+                  employeeData.HOD
+                }
+              />
+
             </div>
+
           </div>
 
+          {/* BASIC PO DETAILS */}
           <div className="form-container second-form">
+
             <div className="section-heading black-heading">
               Basic PO Details
             </div>
 
             <div className="basic-po-grid">
+
               <div className="requestor-field">
+
                 <label>
                   PO Number
-                  <span className="required">*</span>
+                  <span className="required">
+                    *
+                  </span>
                 </label>
 
                 <input
                   type="text"
                   name="PONumber"
-                  value={poDetails.PONumber}
+                  value={
+                    poDetails.PONumber
+                  }
                   onChange={handleChange}
                   placeholder="Enter PO Number"
                 />
+
               </div>
 
               <div className="requestor-field">
+
                 <label>
                   Customer Name
-                  <span className="required">*</span>
+                  <span className="required">
+                    *
+                  </span>
                 </label>
 
                 <input
                   type="text"
                   name="CustomerName"
-                  value={poDetails.CustomerName}
+                  value={
+                    poDetails.CustomerName
+                  }
                   onChange={handleChange}
                   placeholder="Enter Customer Name"
                 />
+
               </div>
 
               <div className="requestor-field">
+
                 <label>
                   PO Date
-                  <span className="required">*</span>
+                  <span className="required">
+                    *
+                  </span>
                 </label>
 
                 <input
                   type="date"
                   name="PODate"
-                  value={poDetails.PODate}
+                  value={
+                    poDetails.PODate
+                  }
                   onChange={handleChange}
                 />
+
               </div>
 
               <div className="requestor-field">
+
                 <label>
                   PO Amount
-                  <span className="required">*</span>
+                  <span className="required">
+                    *
+                  </span>
                 </label>
 
                 <input
                   type="number"
                   name="POAmount"
-                  value={poDetails.POAmount}
+                  value={
+                    poDetails.POAmount
+                  }
                   onChange={handleChange}
                   placeholder="Enter Amount"
                   min="0"
                 />
+
               </div>
+
             </div>
+
           </div>
 
+          {/* BUTTONS */}
           <div className="bottom-btn-wrapper">
+
             <button
               className="draft-btn"
-              onClick={handleSaveAsDraft}
+              onClick={
+                handleSaveAsDraft
+              }
               disabled={isSaving}
             >
-              {isSaving ? "Saving..." : "Save as Draft"}
+
+              {isSaving
+                ? "Saving..."
+                : "Save as Draft"}
+
             </button>
 
             <button
@@ -393,19 +770,33 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               onClick={handleSubmit}
               disabled={isSaving}
             >
-              {isSaving ? "Submitting..." : "Submit"}
+
+              {isSaving
+                ? "Submitting..."
+                : "Submit"}
+
             </button>
 
             <button
               className="exit-btn"
-              onClick={() => history.push("/UserDashboard")}
+              onClick={() =>
+                history.push(
+                  "/UserDashboard",
+                )
+              }
               disabled={isSaving}
             >
+
               Exit
+
             </button>
+
           </div>
+
         </div>
+
       </div>
+
     </section>
   );
 };

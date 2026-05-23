@@ -1,30 +1,31 @@
 .dashboard-wrapper {
-  width: 100%;
-  height: 100vh;
   display: flex;
-  background: #ededed;
+  height: 100vh;
+  overflow: hidden;
+  background: #f5f6fa;
   font-family: "Segoe UI";
 }
 
+// ─────────────────────────────────────────────
+// SIDEBAR
+// ─────────────────────────────────────────────
+
 .dashboard-sidebar {
-  background: #000;
-  transition: 0.3s ease;
-  overflow: hidden;
-}
-
-.dashboard-sidebar.open {
   width: 220px;
-}
+  background: #000000;
+  flex-shrink: 0;
+  transition: width 0.3s ease;
 
-.dashboard-sidebar.close {
-  width: 80px;
-}
+  &.close {
+    width: 48px;
+  }
 
-.menu-icon {
-  color: #fff;
-  font-size: 22px;
-  cursor: pointer;
-  padding: 20px;
+  .menu-icon {
+    padding: 16px;
+    color: #ffffff;
+    cursor: pointer;
+    font-size: 18px;
+  }
 }
 
 .sidebar-content {
@@ -32,39 +33,64 @@
 }
 
 .sidebar-menu {
-  color: #fff;
-  padding: 16px 20px;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 600;
-  border-bottom: 1px solid #1f1f1f;
-}
+  display: flex;
+  align-items: center;
+  gap: 12px;
 
-.sidebar-menu:hover {
-  background: #1f1f1f;
+  padding: 14px 18px;
+  color: #ffffff;
+  cursor: pointer;
+
+  font-size: 14px;
+  font-weight: 600;
+
+  transition: 0.2s ease;
+
+  &:hover {
+    background: #1f1f1f;
+  }
+
+  svg {
+    font-size: 15px;
+  }
 }
 
 .active-menu {
-  background: #fff;
-  color: #000;
+  background: #ffffff;
+  color: #000000;
 }
+
+// ─────────────────────────────────────────────
+// MAIN
+// ─────────────────────────────────────────────
 
 .dashboard-main {
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
 }
 
+// ─────────────────────────────────────────────
+// HEADER
+// ─────────────────────────────────────────────
+
 .dashboard-header {
-  height: 55px;
-  background: #fff;
-  border-bottom: 1px solid #dcdcdc;
-
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 
-  padding: 0 20px;
+  padding: 10px 20px;
+  background: #ffffff;
+
+  border-bottom: 1px solid #e0e0e0;
+
+  position: sticky;
+  top: 0;
+  z-index: 100;
+
+  min-height: 64px;
+  box-sizing: border-box;
 }
 
 .header-left {
@@ -73,85 +99,87 @@
 }
 
 .company-logo {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: #d9d9d9;
-
   display: flex;
-  justify-content: center;
   align-items: center;
 
-  font-size: 10px;
-  font-weight: 600;
-  color: #444;
+  img {
+    height: 36px;
+    width: auto;
+    object-fit: contain;
+    display: block;
+  }
 }
 
 .header-right {
   display: flex;
   align-items: center;
   gap: 10px;
+
+  .user-name {
+    font-size: 18px;
+    font-weight: 600;
+    color: #000000;
+  }
+
+  .user-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #dcdcdc;
+    }
+  }
 }
 
-.user-name {
-  font-size: 18px;
-  font-weight: 600;
-  color: #000;
-}
-
-.user-icon {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  background: #f0f0f0;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  font-size: 18px;
-}
+// ─────────────────────────────────────────────
+// BODY
+// ─────────────────────────────────────────────
 
 .dashboard-body {
-  padding: 26px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
+
+// ─────────────────────────────────────────────
+// TOP
+// ─────────────────────────────────────────────
 
 .dashboard-top {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
+  gap: 20px;
+
+  flex-wrap: wrap;
 }
 
 .dashboard-title {
-  color: #000000;
-  font-size: 24px;
+  margin: 0;
+  font-size: 26px;
   font-weight: 700;
+  color: #1e3a5f;
 }
 
-.dashboard-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.dashboard-input,
-.dashboard-select {
-  height: 38px;
-  padding: 0 12px;
-  border: 1px solid #cfcfcf;
-  border-radius: 4px;
-  outline: none;
-  background: #fff;
-}
+// ─────────────────────────────────────────────
+// BUTTON
+// ─────────────────────────────────────────────
 
 .new-po-btn {
   height: 40px;
   padding: 0 18px;
+
   border: none;
   border-radius: 6px;
-  background: #000;
-  color: #fff;
+
+  background: #000000;
+  color: #ffffff;
 
   display: flex;
   align-items: center;
@@ -161,39 +189,258 @@
   font-weight: 600;
 
   cursor: pointer;
+  transition: 0.2s ease;
+
+  &:hover {
+    background: #1f1f1f;
+  }
+}
+
+// ─────────────────────────────────────────────
+// FILTER CARD
+// ─────────────────────────────────────────────
+
+.dashboard-filter-card {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 18px;
+
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.dashboard-input,
+.dashboard-select {
+  height: 40px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+
+  padding: 0 14px;
+  font-size: 14px;
+
+  outline: none;
+  background: #ffffff;
+
+  transition: 0.2s ease;
+
+  &:focus {
+    border-color: #1e3a5f;
+    box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+  }
+}
+
+.dashboard-input {
+  width: 240px;
+  min-width: 240px;
+}
+
+.dashboard-select {
+  min-width: 220px;
+}
+
+// ─────────────────────────────────────────────
+// TABLE CARD
+// ─────────────────────────────────────────────
+
+.table-card {
+  background: #ffffff;
+  border-radius: 8px;
+
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+
+  overflow: hidden;
+}
+
+.table-header {
+  padding: 18px 20px;
+  border-bottom: 1px solid #eeeeee;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  h3 {
+    margin: 0;
+    font-size: 16px;
+    color: #000000;
+  }
+
+  span {
+    font-size: 14px;
+    color: #667085;
+    font-weight: 600;
+  }
 }
 
 .table-wrapper {
   width: 100%;
   overflow-x: auto;
-  background: #fff;
-  padding: 10px;
 }
+
+// ─────────────────────────────────────────────
+// TABLE
+// ─────────────────────────────────────────────
 
 .dashboard-table {
   width: 100%;
   border-collapse: collapse;
+  border: 0.5px solid #e5e7eb;
+
+  thead {
+    background: #000000;
+
+    th {
+      padding: 14px 16px;
+      text-align: left;
+
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+
+      white-space: nowrap;
+
+      border: 0.5px solid #e5e7eb;
+    }
+  }
+
+  tbody {
+    tr {
+      transition: 0.2s ease;
+
+      &:hover {
+        background: #f9fafb;
+      }
+    }
+
+    td {
+      padding: 14px 16px;
+      font-size: 13px;
+      color: #333333;
+      white-space: nowrap;
+
+      border: 0.5px solid #e5e7eb;
+    }
+  }
 }
 
-.dashboard-table thead tr {
-  border-bottom: 2px solid #ff7a00;
-}
+// ─────────────────────────────────────────────
+// ACTION BUTTONS
+// ─────────────────────────────────────────────
 
-.dashboard-table th {
-  text-align: left;
-  padding: 10px;
-  font-size: 14px;
-  color: #000;
-  font-weight: 600;
-}
+.action-btn {
+  width: 32px;
+  height: 32px;
 
-.dashboard-table td {
-  padding: 8px 10px;
-  font-size: 14px;
-  color: #000;
-}
+  border: none;
+  border-radius: 6px;
 
-.table-icon {
   cursor: pointer;
-  font-size: 16px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  transition: 0.2s ease;
+}
+
+.view-btn {
+  background: rgba(0, 120, 212, 0.1);
+  color: #0078d4;
+
+  &:hover {
+    background: rgba(0, 120, 212, 0.2);
+  }
+}
+
+.edit-btn {
+  background: rgba(16, 124, 16, 0.1);
+  color: #107c10;
+
+  &:hover {
+    background: rgba(16, 124, 16, 0.2);
+  }
+}
+
+// ─────────────────────────────────────────────
+// STATUS BADGES
+// ─────────────────────────────────────────────
+
+.status-badge {
+  padding: 6px 10px;
+  border-radius: 30px;
+
+  font-size: 12px;
+  font-weight: 600;
+
+  display: inline-flex;
+  align-items: center;
+}
+
+.pending-status {
+  background: #fff4e5;
+  color: #b26a00;
+}
+
+.draft-status {
+  background: #e8f1ff;
+  color: #0b63ce;
+}
+
+.rejected-status {
+  background: #ffe5e5;
+  color: #d32f2f;
+}
+
+// ─────────────────────────────────────────────
+// NO DATA
+// ─────────────────────────────────────────────
+
+.no-data {
+  text-align: center;
+  padding: 40px !important;
+  color: #667085 !important;
+  font-size: 14px;
+}
+
+// ─────────────────────────────────────────────
+// RESPONSIVE
+// ─────────────────────────────────────────────
+
+@media (max-width: 1024px) {
+
+  .dashboard-input {
+    width: 100%;
+    min-width: 100%;
+  }
+
+  .dashboard-select {
+    width: 100%;
+  }
+
+  .new-po-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .dashboard-body {
+    padding: 16px;
+  }
+
+  .dashboard-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .new-po-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }

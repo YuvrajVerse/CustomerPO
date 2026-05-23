@@ -1,22 +1,125 @@
 import * as React from "react";
 import { useHistory } from "react-router-dom";
+
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-import Swal from "sweetalert2";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
 import {
   faBars,
   faPlus,
   faEye,
   faPenToSquare,
+  faFileCircleCheck,
+  faClock,
+  faCircleXmark,
 } from "@fortawesome/free-solid-svg-icons";
+
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+
+import sonaLogo from "../../assets/Images/SonaLogo.jpg";
+import userLogo from "../../assets/Images/userLogo.png";
+
+import CustomerPOOps, {
+  ICustomerPOItem,
+} from "../../services/BAL/CustomerPOMaster";
+
 import "../Pages/CSS/UserDashboard.scss";
-import "../Pages/CSS/CustomerPOLanding.scss";
 
 const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
+
+  const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
+
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
+
+  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>(
+    [],
+  );
+
+  const [filteredData, setFilteredData] = React.useState<ICustomerPOItem[]>([]);
+
+  const [searchText, setSearchText] = React.useState("");
+
+  const [statusFilter, setStatusFilter] = React.useState("All");
+
+  const [isLoading, setIsLoading] = React.useState(false);
+
   const toggleSidebar = (): void => {
-    setIsSidebarOpen(!isSidebarOpen);
+    setIsSidebarOpen((prev) => !prev);
+  };
+
+  const getDashboardData = async (): Promise<void> => {
+    setIsLoading(true);
+
+    try {
+      const response = await customerPOOps.getCustomerPOData(
+        `Email eq '${props.userEmail}'`,
+        {
+          column: "Created",
+          isAscending: false,
+        },
+        props,
+      );
+
+      setDashboardData(response || []);
+      setFilteredData(response || []);
+    } catch (error) {
+      console.error("Dashboard Fetch Error:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  React.useEffect(() => {
+    if (props.userEmail) {
+      getDashboardData();
+    }
+  }, [props.userEmail]);
+
+  React.useEffect(() => {
+    let data = [...dashboardData];
+
+    if (searchText.trim()) {
+      const search = searchText.toLowerCase();
+
+      data = data.filter(
+        (item) =>
+          item.CustomerPORequestID?.toLowerCase().includes(search) ||
+          item.PONumber?.toLowerCase().includes(search) ||
+          item.CustomerName?.toLowerCase().includes(search) ||
+          item.Status?.toLowerCase().includes(search),
+      );
+    }
+
+    if (statusFilter !== "All") {
+      data = data.filter((item) => item.Status === statusFilter);
+    }
+
+    setFilteredData(data);
+  }, [searchText, statusFilter, dashboardData]);
+
+  const formatDate = (date?: string | null): string => {
+    if (!date) {
+      return "-";
+    }
+
+    return new Date(date).toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const getStatusClass = (status: string): string => {
+    switch (status) {
+      case "Saved as Draft":
+        return "draft-status";
+
+      case "Rejected":
+        return "rejected-status";
+
+      default:
+        return "pending-status";
+    }
   };
 
   return (
@@ -28,11 +131,20 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
         {isSidebarOpen && (
           <div className="sidebar-content">
-            <div className="sidebar-menu active-menu">My Request</div>
+            <div className="sidebar-menu active-menu">
+              <FontAwesomeIcon icon={faFileCircleCheck} />
+              <span>My Request</span>
+            </div>
 
-            <div className="sidebar-menu">Approved</div>
+            <div className="sidebar-menu">
+              <FontAwesomeIcon icon={faClock} />
+              <span>Pending</span>
+            </div>
 
-            <div className="sidebar-menu">Rejected</div>
+            <div className="sidebar-menu">
+              <FontAwesomeIcon icon={faCircleXmark} />
+              <span>Rejected</span>
+            </div>
           </div>
         )}
       </div>
@@ -40,130 +152,143 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       <div className="dashboard-main">
         <div className="dashboard-header">
           <div className="header-left">
-            <div className="company-logo">LOGO</div>
+            <div className="company-logo">
+              <img src={sonaLogo} alt="Company Logo" />
+            </div>
           </div>
 
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
 
-            <div className="user-icon">👤</div>
+            <div className="user-icon">
+              <img src={userLogo} alt="User" />
+            </div>
           </div>
         </div>
 
         <div className="dashboard-body">
           <div className="dashboard-top">
-            <h2 className="dashboard-title">User Dashboard</h2>
-
-            <div className="dashboard-actions">
-              <input
-                type="text"
-                placeholder="Search"
-                className="dashboard-input"
-              />
-
-              <select className="dashboard-select">
-                <option>Status</option>
-              </select>
-
-              <button
-                className="new-po-btn"
-                onClick={() => history.push("/NewPoRequest")}
-              >
-                <FontAwesomeIcon icon={faPlus} />
-                <span>New Customer PO</span>
-              </button>
+            <div>
+              <h2 className="dashboard-title">User Dashboard</h2>
             </div>
           </div>
 
-          <div className="table-wrapper">
-            <table className="dashboard-table">
-              <thead>
-                <tr>
-                  <th>Action</th>
-                  <th>Update PO Entry</th>
-                  <th>CustomerPO ID</th>
-                  <th>Request Date</th>
-                  <th>vendor code</th>
-                  <th>vendor Name</th>
-                  <th>PO Number</th>
-                  <th>PO Amount</th>
-                  <th>Customer Name</th>
-                  <th>Pending With</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
+          <div className="dashboard-filter-card">
+            <input
+              type="text"
+              className="dashboard-input"
+              placeholder="Search"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+            />
 
-              <tbody>
-                <tr>
-                  <td>
-                    <FontAwesomeIcon icon={faEye} className="table-icon" />
-                  </td>
+            <select
+              className="dashboard-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
+              <option value="All">Status</option>
 
-                  <td>
-                    <FontAwesomeIcon
-                      icon={faPenToSquare}
-                      className="table-icon"
-                    />
-                  </td>
+              <option value="Saved as Draft">Saved as Draft</option>
 
-                  <td>CPO/25-26/30671</td>
-                  <td>15-Dec-25</td>
-                  <td></td>
-                  <td></td>
-                  <td>476457</td>
-                  <td>457457</td>
-                  <td></td>
-                  <td></td>
-                  <td>Update PO Information</td>
-                </tr>
+              <option value="Update PO Information">
+                Update PO Information
+              </option>
 
-                <tr>
-                  <td>
-                    <FontAwesomeIcon icon={faEye} className="table-icon" />
-                  </td>
+              <option value="Rejected">Rejected</option>
+            </select>
 
-                  <td>
-                    <FontAwesomeIcon
-                      icon={faPenToSquare}
-                      className="table-icon"
-                    />
-                  </td>
+            <button
+              className="new-po-btn"
+              onClick={() => history.push("/NewPoRequest")}
+            >
+              <FontAwesomeIcon icon={faPlus} />
 
-                  <td>CPO/25-26/30671</td>
-                  <td>16-Dec-25</td>
-                  <td></td>
-                  <td></td>
-                  <td>657567</td>
-                  <td>5764576</td>
-                  <td></td>
-                  <td></td>
-                  <td>Update PO Information</td>
-                </tr>
+              <span>Add New PO Request</span>
+            </button>
+          </div>
 
-                <tr>
-                  <td>
-                    <FontAwesomeIcon icon={faEye} className="table-icon" />
-                  </td>
+          <div className="table-card">
+            <div className="table-header">
+              <h3>Customer PO Requests</h3>
 
-                  <td>
-                    <FontAwesomeIcon
-                      icon={faPenToSquare}
-                      className="table-icon"
-                    />
-                  </td>
+              <span>Total Records : {filteredData.length}</span>
+            </div>
 
-                  <td>CPO/25-26/30671</td>
-                  <td>17-Dec-25</td>
-                  <td></td>
-                  <td></td>
-                  <td>76657457</td>
-                  <td>56776457</td>
-                  <td></td>
-                  <td></td>
-                  <td>Update PO Information</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="table-wrapper">
+              <table className="dashboard-table">
+                <thead>
+                  <tr>
+                    <th>View</th>
+                    <th>Update PO Entry</th>
+                    <th>Request ID</th>
+                    <th>Request Date</th>
+                    <th>Employee Code</th>
+                    <th>Employee Name</th>
+                    <th>PO Number</th>
+                    <th>PO Amount</th>
+                    <th>Customer Name</th>
+                    <th>Vendor Code</th>
+                    <th>Vendor Name</th>
+                    <th>Pending With</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {isLoading ? (
+                    <tr>
+                      <td colSpan={13} className="no-data">
+                        Loading...
+                      </td>
+                    </tr>
+                  ) : filteredData.length === 0 ? (
+                    <tr>
+                      <td colSpan={13} className="no-data">
+                        No records found
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredData.map((item) => (
+                      <tr key={item.Id || 0}>
+                        <td>
+                          <button className="action-btn view-btn">
+                            <FontAwesomeIcon icon={faEye} />
+                          </button>
+                        </td>
+
+                        <td>
+                          <button className="action-btn edit-btn">
+                            <FontAwesomeIcon icon={faPenToSquare} />
+                          </button>
+                        </td>
+
+                        <td>{item.CustomerPORequestID}</td>
+                        <td>{formatDate(item.RequestDate)}</td>
+                        <td>{item.EmployeeCode}</td>
+                        <td>{item.EmployeeName}</td>
+                        <td>{item.PONumber}</td>
+                        <td>{Number(item.POAmount || 0).toLocaleString()}</td>
+                        <td>{item.CustomerName}</td>
+                        <td>{item.VendorCode}</td>
+                        <td>{item.VendoName}</td>
+                        <td>{item.CurrentApprover || "-"}</td>
+
+                        <td>
+                          <span
+                            className={`status-badge ${getStatusClass(
+                              item.Status,
+                            )}`}
+                          >
+                            {item.Status}
+                          </span>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
