@@ -8,9 +8,6 @@ import {
   faPlus,
   faEye,
   faPenToSquare,
-  faFileCircleCheck,
-  faClock,
-  faCircleXmark,
 } from "@fortawesome/free-solid-svg-icons";
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -31,17 +28,17 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
 
-  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>(
-    [],
-  );
-
+  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>([]);
   const [filteredData, setFilteredData] = React.useState<ICustomerPOItem[]>([]);
 
   const [searchText, setSearchText] = React.useState("");
-
   const [statusFilter, setStatusFilter] = React.useState("All");
 
   const [isLoading, setIsLoading] = React.useState(false);
+
+  // ✅ PAGINATION (ADDED ONLY)
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const itemsPerPage = 5;
 
   const toggleSidebar = (): void => {
     setIsSidebarOpen((prev) => !prev);
@@ -53,15 +50,13 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     try {
       const response = await customerPOOps.getCustomerPOData(
         `Email eq '${props.userEmail}'`,
-        {
-          column: "Created",
-          isAscending: false,
-        },
-        props,
+        { column: "Created", isAscending: false },
+        props
       );
 
       setDashboardData(response || []);
       setFilteredData(response || []);
+      setCurrentPage(1); // reset page
     } catch (error) {
       console.error("Dashboard Fetch Error:", error);
     } finally {
@@ -70,9 +65,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
   };
 
   React.useEffect(() => {
-    if (props.userEmail) {
-      getDashboardData();
-    }
+    if (props.userEmail) getDashboardData();
   }, [props.userEmail]);
 
   React.useEffect(() => {
@@ -86,7 +79,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           item.CustomerPORequestID?.toLowerCase().includes(search) ||
           item.PONumber?.toLowerCase().includes(search) ||
           item.CustomerName?.toLowerCase().includes(search) ||
-          item.Status?.toLowerCase().includes(search),
+          item.Status?.toLowerCase().includes(search)
       );
     }
 
@@ -95,12 +88,25 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     }
 
     setFilteredData(data);
+    setCurrentPage(1);
   }, [searchText, statusFilter, dashboardData]);
 
-  const formatDate = (date?: string | null): string => {
-    if (!date) {
-      return "-";
+  // ✅ PAGINATION LOGIC (ADDED ONLY)
+  const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+
+  const paginatedData = filteredData.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  const changePage = (page: number) => {
+    if (page >= 1 && page <= totalPages) {
+      setCurrentPage(page);
     }
+  };
+
+  const formatDate = (date?: string | null): string => {
+    if (!date) return "-";
 
     return new Date(date).toLocaleDateString("en-GB", {
       day: "2-digit",
@@ -113,10 +119,8 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     switch (status) {
       case "Saved as Draft":
         return "draft-status";
-
       case "Rejected":
         return "rejected-status";
-
       default:
         return "pending-status";
     }
@@ -124,32 +128,22 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="dashboard-wrapper">
+
+      {/* ✅ BLACK LOADER (ADDED ONLY) */}
+      {isLoading && (
+        <div className="black-loader-overlay">
+          <div className="black-spinner"></div>
+        </div>
+      )}
+
       <div className={`dashboard-sidebar ${isSidebarOpen ? "open" : "close"}`}>
         <div className="menu-icon" onClick={toggleSidebar}>
           <FontAwesomeIcon icon={faBars} />
         </div>
-
-        {isSidebarOpen && (
-          <div className="sidebar-content">
-            <div className="sidebar-menu active-menu">
-              <FontAwesomeIcon icon={faFileCircleCheck} />
-              <span>My Request</span>
-            </div>
-
-            <div className="sidebar-menu">
-              <FontAwesomeIcon icon={faClock} />
-              <span>Pending</span>
-            </div>
-
-            <div className="sidebar-menu">
-              <FontAwesomeIcon icon={faCircleXmark} />
-              <span>Rejected</span>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="dashboard-main">
+
         <div className="dashboard-header">
           <div className="header-left">
             <div className="company-logo">
@@ -159,7 +153,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
-
             <div className="user-icon">
               <img src={userLogo} alt="User" />
             </div>
@@ -167,15 +160,13 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
         </div>
 
         <div className="dashboard-body">
-          <div className="dashboard-top">
-            <div>
-              <h2 className="dashboard-title">User Dashboard</h2>
-            </div>
-          </div>
+
+          {/* <div className="dashboard-top">
+            <h2 className="dashboard-title">User Dashboard</h2>
+          </div> */}
 
           <div className="dashboard-filter-card">
             <input
-              type="text"
               className="dashboard-input"
               placeholder="Search"
               value={searchText}
@@ -188,14 +179,8 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="All">Status</option>
-
               <option value="Saved as Draft">Saved as Draft</option>
-
-              <option value="Update PO Information">
-                Update PO Information
-              </option>
-
-              <option value="Rejected">Rejected</option>
+              <option value="Update PO Information">Update PO Information</option>
             </select>
 
             <button
@@ -203,17 +188,16 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               onClick={() => history.push("/NewPoRequest")}
             >
               <FontAwesomeIcon icon={faPlus} />
-
               <span>Add New PO Request</span>
             </button>
           </div>
 
           <div className="table-card">
-            <div className="table-header">
-              <h3>Customer PO Requests</h3>
 
+            {/* <div className="table-header">
+              <h3>Customer PO Requests</h3>
               <span>Total Records : {filteredData.length}</span>
-            </div>
+            </div> */}
 
             <div className="table-wrapper">
               <table className="dashboard-table">
@@ -223,33 +207,25 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                     <th>Update PO Entry</th>
                     <th>Request ID</th>
                     <th>Request Date</th>
-                    <th>Employee Code</th>
-                    <th>Employee Name</th>
+                    <th>Vendor Code</th>
+                    <th>Vendor Name</th>
                     <th>PO Number</th>
                     <th>PO Amount</th>
                     <th>Customer Name</th>
-                    <th>Vendor Code</th>
-                    <th>Vendor Name</th>
                     <th>Pending With</th>
                     <th>Status</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {isLoading ? (
+                  {paginatedData.length === 0 ? (
                     <tr>
-                      <td colSpan={13} className="no-data">
-                        Loading...
-                      </td>
-                    </tr>
-                  ) : filteredData.length === 0 ? (
-                    <tr>
-                      <td colSpan={13} className="no-data">
+                      <td colSpan={11} className="no-data">
                         No records found
                       </td>
                     </tr>
                   ) : (
-                    filteredData.map((item) => (
+                    paginatedData.map((item) => (
                       <tr key={item.Id || 0}>
                         <td>
                           <button className="action-btn view-btn">
@@ -265,21 +241,15 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
                         <td>{item.CustomerPORequestID}</td>
                         <td>{formatDate(item.RequestDate)}</td>
-                        <td>{item.EmployeeCode}</td>
-                        <td>{item.EmployeeName}</td>
+                        <td>{item.VendorCode}</td>
+                        <td>{item.VendoName}</td>
                         <td>{item.PONumber}</td>
                         <td>{Number(item.POAmount || 0).toLocaleString()}</td>
                         <td>{item.CustomerName}</td>
-                        <td>{item.VendorCode}</td>
-                        <td>{item.VendoName}</td>
                         <td>{item.CurrentApprover || "-"}</td>
 
                         <td>
-                          <span
-                            className={`status-badge ${getStatusClass(
-                              item.Status,
-                            )}`}
-                          >
+                          <span className={`status-badge ${getStatusClass(item.Status)}`}>
                             {item.Status}
                           </span>
                         </td>
@@ -289,6 +259,40 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                 </tbody>
               </table>
             </div>
+
+            {/* ✅ PAGINATION UI (ADDED ONLY) */}
+            {filteredData.length > 0 && (
+              <div className="pagination-wrapper">
+
+                <button
+                  className="page-btn"
+                  disabled={currentPage === 1}
+                  onClick={() => changePage(currentPage - 1)}
+                >
+                  Prev
+                </button>
+
+                {[...Array(totalPages)].map((_, i) => (
+                  <button
+                    key={i}
+                    className={`page-btn ${currentPage === i + 1 ? "active-page" : ""}`}
+                    onClick={() => changePage(i + 1)}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+
+                <button
+                  className="page-btn"
+                  disabled={currentPage === totalPages}
+                  onClick={() => changePage(currentPage + 1)}
+                >
+                  Next
+                </button>
+
+              </div>
+            )}
+
           </div>
         </div>
       </div>
