@@ -20,85 +20,63 @@ import CustomerPORequestIDMasterOps from "../../services/BAL/CustomerPOIncrement
 import "../Pages/CSS/NewPoRequest.scss";
 
 const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
-
   const history = useHistory();
 
-  const employeeMasterOps = React.useMemo(
-    () => EmployeeMasterOps(),
-    [],
-  );
+  const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
 
-  const customerPOOps = React.useMemo(
-    () => CustomerPOOps(),
-    [],
-  );
+  const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
 
-  const requestIDOps = React.useMemo(
-    () => CustomerPORequestIDMasterOps(),
-    [],
-  );
+  const requestIDOps = React.useMemo(() => CustomerPORequestIDMasterOps(), []);
 
-  const [isSidebarOpen, setIsSidebarOpen] =
-    React.useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
 
-  const [isLoading, setIsLoading] =
-    React.useState(false);
+  const [isLoading, setIsLoading] = React.useState(false);
 
-  const [isSaving, setIsSaving] =
-    React.useState(false);
+  const [isSaving, setIsSaving] = React.useState(false);
 
-  const currentDate =
-    new Date().toISOString().split("T")[0];
+  const currentDate = new Date().toISOString().split("T")[0];
 
-  const [employeeData, setEmployeeData] =
-    React.useState({
-      EmployeeCode: "",
-      EmployeeName: "",
-      Division: "",
-      Location: "",
-      EmployeeEmail: "",
-      ReportingManager: "",
-      HOD: "",
-      ContactNo: "",
-      EmployeeStatus: "",
-      Department: "",
-      RequestDate: currentDate,
-    });
+  const [employeeData, setEmployeeData] = React.useState({
+    EmployeeCode: "",
+    EmployeeName: "",
+    Division: "",
+    Location: "",
+    EmployeeEmail: "",
+    ReportingManager: "",
+    HOD: "",
+    ContactNo: "",
+    EmployeeStatus: "",
+    Department: "",
+    RequestDate: currentDate,
+  });
 
-  const [poDetails, setPoDetails] =
-    React.useState({
-      PONumber: "",
-      CustomerName: "",
-      PODate: "",
-      POAmount: "",
-    });
+  const [poDetails, setPoDetails] = React.useState({
+    PONumber: "",
+    CustomerName: "",
+    PODate: "",
+    POAmount: "",
+  });
 
   React.useEffect(() => {
-
     if (props.userEmail) {
       getEmployeeDetails();
     }
-
   }, [props.userEmail]);
 
   // ─────────────────────────────────────────────
   // FETCH EMPLOYEE DETAILS
   // ─────────────────────────────────────────────
   const getEmployeeDetails = async (): Promise<void> => {
-
     setIsLoading(true);
 
     try {
-
-      const response =
-        await employeeMasterOps.getEmployeeMasterData(
-          `Employee/EMail eq '${props.userEmail}'`,
-          "",
-          props,
-        );
+      const response = await employeeMasterOps.getEmployeeMasterData(
+        `Employee/EMail eq '${props.userEmail}'`,
+        "",
+        props,
+      );
 
       if (response.length > 0) {
-
         const emp = response[0];
 
         setEmployeeData({
@@ -115,22 +93,15 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           RequestDate: currentDate,
         });
       }
-
     } catch (error) {
-
-      console.error(
-        "Employee fetch error:",
-        error,
-      );
+      console.error("Employee fetch error:", error);
 
       Swal.fire({
         title: "Error",
         text: "Failed to load employee details.",
         icon: "error",
       });
-
     } finally {
-
       setIsLoading(false);
     }
   };
@@ -139,17 +110,13 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // TOGGLE SIDEBAR
   // ─────────────────────────────────────────────
   const toggleSidebar = (): void => {
-
     setIsSidebarOpen((prev) => !prev);
   };
 
   // ─────────────────────────────────────────────
   // HANDLE INPUT CHANGE
   // ─────────────────────────────────────────────
-  const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ): void => {
-
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
 
     setPoDetails((prev) => ({
@@ -162,72 +129,51 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // GENERATE UNIQUE REQUEST ID
   // FORMAT : CPO/26/00001
   // ─────────────────────────────────────────────
-  const generateCustomerPORequestID =
-    async (): Promise<string> => {
+  const generateCustomerPORequestID = async (): Promise<string> => {
+    try {
+      const currentYear = new Date().getFullYear();
 
-      try {
+      const fy = String(currentYear).slice(-2);
 
-        const currentYear =
-          new Date().getFullYear();
+      const incrementalData = await requestIDOps.getCustomerPOIncrementalIDData(
+        "",
+        {
+          column: "Id",
+          isAscending: false,
+        },
+        props,
+      );
 
-        const fy =
-          String(currentYear).slice(-2);
+      let nextNumber = 1;
 
-        const incrementalData =
-          await requestIDOps.getCustomerPOIncrementalIDData(
-            "",
-            {
-              column: "Id",
-              isAscending: false,
-            },
-            props,
-          );
-
-        let nextNumber = 1;
-
-        if (
-          incrementalData &&
-          incrementalData.length > 0
-        ) {
-
-          nextNumber =
-            Number(
-              incrementalData[0].IncrementalID,
-            ) + 1;
-        }
-
-        // KEEP ONLY 5 DIGITS
-        let paddedNumber =
-          nextNumber.toString();
-
-        while (paddedNumber.length < 5) {
-          paddedNumber =
-            "0" + paddedNumber;
-        }
-
-        // SAVE INCREMENTAL VALUE
-        await requestIDOps.createCustomerPOIncrementalID(
-          {
-            // Title: `INC-${nextNumber}`,
-
-            IncrementalID:
-              nextNumber.toString(),
-          },
-          props,
-        );
-
-        return `CPO/${fy}/${paddedNumber}`;
-
-      } catch (error) {
-
-        console.error(
-          "Generate Request ID Error:",
-          error,
-        );
-
-        throw error;
+      if (incrementalData && incrementalData.length > 0) {
+        nextNumber = Number(incrementalData[0].IncrementalID) + 1;
       }
-    };
+
+      // KEEP ONLY 5 DIGITS
+      let paddedNumber = nextNumber.toString();
+
+      while (paddedNumber.length < 5) {
+        paddedNumber = "0" + paddedNumber;
+      }
+
+      // SAVE INCREMENTAL VALUE
+      await requestIDOps.createCustomerPOIncrementalID(
+        {
+          // Title: `INC-${nextNumber}`,
+
+          IncrementalID: nextNumber.toString(),
+        },
+        props,
+      );
+
+      return `CPO/${fy}/${paddedNumber}`;
+    } catch (error) {
+      console.error("Generate Request ID Error:", error);
+
+      throw error;
+    }
+  };
 
   // ─────────────────────────────────────────────
   // BUILD PAYLOAD
@@ -236,68 +182,44 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     isDraft: boolean,
     requestID: string,
   ): ICustomerPOPayload => ({
-
     // KEEP TITLE EMPTY
     Title: "",
 
-    RequestDate:
-      employeeData.RequestDate,
+    RequestDate: employeeData.RequestDate,
 
-    EmployeeCode:
-      employeeData.EmployeeCode,
+    EmployeeCode: employeeData.EmployeeCode,
 
-    EmployeeName:
-      employeeData.EmployeeName,
+    EmployeeName: employeeData.EmployeeName,
 
-    Email:
-      employeeData.EmployeeEmail,
+    Email: employeeData.EmployeeEmail,
 
-    ContactNo:
-      employeeData.ContactNo
-        ? Number(employeeData.ContactNo)
-        : null,
+    ContactNo: employeeData.ContactNo ? Number(employeeData.ContactNo) : null,
 
-    Division:
-      employeeData.Division,
+    Division: employeeData.Division,
 
-    Location:
-      employeeData.Location,
+    Location: employeeData.Location,
 
-    RM:
-      employeeData.ReportingManager,
+    RM: employeeData.ReportingManager,
 
-    HOD:
-      employeeData.HOD,
+    HOD: employeeData.HOD,
 
-    EmployeeStatus:
-      employeeData.EmployeeStatus,
+    EmployeeStatus: employeeData.EmployeeStatus,
 
     // USER ENTERED PO NUMBER
-    PONumber:
-      poDetails.PONumber,
+    PONumber: poDetails.PONumber,
 
     // SYSTEM GENERATED REQUEST ID
-    CustomerPORequestID:
-      requestID,
+    CustomerPORequestID: requestID,
 
-    CustomerName:
-      poDetails.CustomerName,
+    CustomerName: poDetails.CustomerName,
 
-    PODate:
-      poDetails.PODate || null,
+    PODate: poDetails.PODate || null,
 
-    POAmount:
-      poDetails.POAmount
-        ? Number(poDetails.POAmount)
-        : null,
+    POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
 
-    Status: isDraft
-      ? "Saved as Draft"
-      : "Update PO Information",
+    Status: isDraft ? "Saved as Draft" : "Update PO Information",
 
-    CurrentApprover: isDraft
-      ? ""
-      : employeeData.ReportingManager,
+    CurrentApprover: isDraft ? "" : employeeData.ReportingManager,
 
     WorkflowHistory: "",
   });
@@ -305,149 +227,91 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // ─────────────────────────────────────────────
   // SAVE AS DRAFT
   // ─────────────────────────────────────────────
-  const handleSaveAsDraft =
-    async (): Promise<void> => {
+  const handleSaveAsDraft = async (): Promise<void> => {
+    setIsSaving(true);
 
-      setIsSaving(true);
+    try {
+      const requestID = await generateCustomerPORequestID();
 
-      try {
+      const response = await customerPOOps.createCustomerPO(
+        buildPayload(true, requestID),
+        props,
+      );
 
-        const requestID =
-          await generateCustomerPORequestID();
+      const itemId = response?.data?.Id || response?.Id || response;
 
-        const response =
-          await customerPOOps.createCustomerPO(
-            buildPayload(
-              true,
-              requestID,
-            ),
-            props,
-          );
+      Swal.fire({
+        title: "Draft Saved",
+        text: `Draft saved successfully. ` + `Request ID: ${requestID}`,
+        icon: "success",
+      }).then(() => {
+        history.push("/UserDashboard");
+      });
 
-        const itemId =
-          response?.data?.Id ||
-          response?.Id ||
-          response;
+      console.log("Saved Item ID:", itemId);
+    } catch (error) {
+      console.error("Draft save error:", error);
 
-        Swal.fire({
-          title: "Draft Saved",
-          text:
-            `Draft saved successfully. ` +
-            `Request ID: ${requestID}`,
-          icon: "success",
-        });
-
-        console.log(
-          "Saved Item ID:",
-          itemId,
-        );
-
-      } catch (error) {
-
-        console.error(
-          "Draft save error:",
-          error,
-        );
-
-        Swal.fire({
-          title: "Error",
-          text: "Failed to save draft.",
-          icon: "error",
-        });
-
-      } finally {
-
-        setIsSaving(false);
-      }
-    };
+      Swal.fire({
+        title: "Error",
+        text: "Failed to save draft.",
+        icon: "error",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // ─────────────────────────────────────────────
   // SUBMIT REQUEST
   // ─────────────────────────────────────────────
-  const handleSubmit =
-    async (): Promise<void> => {
+  const handleSubmit = async (): Promise<void> => {
+    const { PONumber, CustomerName, PODate, POAmount } = poDetails;
 
-      const {
-        PONumber,
-        CustomerName,
-        PODate,
-        POAmount,
-      } = poDetails;
+    if (!PONumber || !CustomerName || !PODate || !POAmount) {
+      Swal.fire({
+        title: "Validation Error",
+        text: "Please fill all required fields.",
+        icon: "warning",
+      });
 
-      if (
-        !PONumber ||
-        !CustomerName ||
-        !PODate ||
-        !POAmount
-      ) {
+      return;
+    }
 
-        Swal.fire({
-          title: "Validation Error",
-          text: "Please fill all required fields.",
-          icon: "warning",
-        });
+    setIsSaving(true);
 
-        return;
-      }
+    try {
+      const requestID = await generateCustomerPORequestID();
 
-      setIsSaving(true);
+      const response = await customerPOOps.createCustomerPO(
+        buildPayload(false, requestID),
+        props,
+      );
 
-      try {
+      const itemId = response?.data?.Id || response?.Id || response;
 
-        const requestID =
-          await generateCustomerPORequestID();
+      Swal.fire({
+        title: "Success",
+        text:
+          `PO Request submitted successfully. ` + `Request ID: ${requestID}`,
+        icon: "success",
+      }).then(() => {
+        history.push("/UserDashboard");
+      });
 
-        const response =
-          await customerPOOps.createCustomerPO(
-            buildPayload(
-              false,
-              requestID,
-            ),
-            props,
-          );
+      console.log("Submitted Item ID:", itemId);
+    } catch (error) {
+      console.error("Submit error:", error);
 
-        const itemId =
-          response?.data?.Id ||
-          response?.Id ||
-          response;
-
-        Swal.fire({
-          title: "Success",
-          text:
-            `PO Request submitted successfully. ` +
-            `Request ID: ${requestID}`,
-          icon: "success",
-        }).then(() => {
-
-          history.push(
-            "/UserDashboard",
-          );
-        });
-
-        console.log(
-          "Submitted Item ID:",
-          itemId,
-        );
-
-      } catch (error) {
-
-        console.error(
-          "Submit error:",
-          error,
-        );
-
-        Swal.fire({
-          title: "Error",
-          text:
-            "Failed to submit PO request.",
-          icon: "error",
-        });
-
-      } finally {
-
-        setIsSaving(false);
-      }
-    };
+      Swal.fire({
+        title: "Error",
+        text: "Failed to submit PO request.",
+        icon: "error",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // ─────────────────────────────────────────────
   // READ ONLY FIELD
@@ -455,314 +319,180 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const ReadOnlyField: React.FC<{
     label: string;
     value: string;
-  }> = ({
-    label,
-    value,
-  }) => (
-
+  }> = ({ label, value }) => (
     <div className="requestor-field">
-
       <label>{label}</label>
 
-      <input
-        type="text"
-        value={
-          isLoading
-            ? "Loading..."
-            : value
-        }
-        disabled
-      />
-
+      <input type="text" value={isLoading ? "Loading..." : value} disabled />
     </div>
   );
 
   return (
-
     <section className="po-wrapper">
-
       {/* SIDEBAR */}
-      <div
-        className={`po-sidebar ${
-          isSidebarOpen
-            ? "open"
-            : "close"
-        }`}
-      >
-
-        <div
-          className="menu-icon"
-          onClick={toggleSidebar}
-        >
-
-          <FontAwesomeIcon
-            icon={faBars}
-          />
-
+      <div className={`po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
+        <div className="menu-icon" onClick={toggleSidebar}>
+          <FontAwesomeIcon icon={faBars} />
         </div>
-
       </div>
 
       {/* MAIN */}
       <div className="po-main">
-
         {/* HEADER */}
         <div className="po-header">
-
           <div className="header-left">
-
             <div className="company-logo">
-
-              <img
-                src={sonaLogo}
-                alt="Company Logo"
-              />
-
+              <img src={sonaLogo} alt="Company Logo" />
             </div>
-
           </div>
 
           <div className="header-right">
-
-            <span className="user-name">
-              {props.userDisplayName}
-            </span>
+            <span className="user-name">{props.userDisplayName}</span>
 
             <div className="user-icon">
-
-              <img
-                src={userLogo}
-                alt="User Logo"
-              />
-
+              <img src={userLogo} alt="User Logo" />
             </div>
-
           </div>
-
         </div>
 
         {/* BODY */}
         <div className="po-body">
-
           <div className="page-header">
-
-            <h2 className="page-title">
-              Basic PO Form
-            </h2>
-
+            <h2 className="page-title">Basic PO Form</h2>
           </div>
 
           {/* REQUESTOR INFORMATION */}
           <div className="form-container">
-
-            <div className="section-heading">
-              Requestor Information
-            </div>
+            <div className="section-heading">Requestor Information</div>
 
             <div className="requestor-grid">
-
               <ReadOnlyField
                 label="Employee Code"
-                value={
-                  employeeData.EmployeeCode
-                }
+                value={employeeData.EmployeeCode}
               />
 
               <ReadOnlyField
                 label="Employee Name"
-                value={
-                  employeeData.EmployeeName
-                }
+                value={employeeData.EmployeeName}
               />
 
               <ReadOnlyField
                 label="Department"
-                value={
-                  employeeData.Department
-                }
+                value={employeeData.Department}
               />
 
               <ReadOnlyField
                 label="Employee Status"
-                value={
-                  employeeData.EmployeeStatus
-                }
+                value={employeeData.EmployeeStatus}
               />
 
-              <ReadOnlyField
-                label="Division"
-                value={
-                  employeeData.Division
-                }
-              />
+              <ReadOnlyField label="Division" value={employeeData.Division} />
 
-              <ReadOnlyField
-                label="Location"
-                value={
-                  employeeData.Location
-                }
-              />
+              <ReadOnlyField label="Location" value={employeeData.Location} />
 
               <ReadOnlyField
                 label="Contact No."
-                value={
-                  employeeData.ContactNo
-                }
+                value={employeeData.ContactNo}
               />
 
               <ReadOnlyField
                 label="Request Date"
-                value={
-                  employeeData.RequestDate
-                }
+                value={employeeData.RequestDate}
               />
 
               <div className="requestor-field col-span-2">
-
                 <label>Email</label>
 
                 <input
                   type="text"
-                  value={
-                    isLoading
-                      ? "Loading..."
-                      : employeeData.EmployeeEmail
-                  }
+                  value={isLoading ? "Loading..." : employeeData.EmployeeEmail}
                   disabled
                 />
-
               </div>
 
-              <ReadOnlyField
-                label="RM"
-                value={
-                  employeeData.ReportingManager
-                }
-              />
+              <ReadOnlyField label="RM" value={employeeData.ReportingManager} />
 
-              <ReadOnlyField
-                label="HOD"
-                value={
-                  employeeData.HOD
-                }
-              />
-
+              <ReadOnlyField label="HOD" value={employeeData.HOD} />
             </div>
-
           </div>
 
           {/* BASIC PO DETAILS */}
           <div className="form-container second-form">
-
             <div className="section-heading black-heading">
               Basic PO Details
             </div>
 
             <div className="basic-po-grid">
-
               <div className="requestor-field">
-
                 <label>
                   PO Number
-                  <span className="required">
-                    *
-                  </span>
+                  <span className="required">*</span>
                 </label>
 
                 <input
                   type="text"
                   name="PONumber"
-                  value={
-                    poDetails.PONumber
-                  }
+                  value={poDetails.PONumber}
                   onChange={handleChange}
                   placeholder="Enter PO Number"
                 />
-
               </div>
 
               <div className="requestor-field">
-
                 <label>
                   Customer Name
-                  <span className="required">
-                    *
-                  </span>
+                  <span className="required">*</span>
                 </label>
 
                 <input
                   type="text"
                   name="CustomerName"
-                  value={
-                    poDetails.CustomerName
-                  }
+                  value={poDetails.CustomerName}
                   onChange={handleChange}
                   placeholder="Enter Customer Name"
                 />
-
               </div>
 
               <div className="requestor-field">
-
                 <label>
                   PO Date
-                  <span className="required">
-                    *
-                  </span>
+                  <span className="required">*</span>
                 </label>
 
                 <input
                   type="date"
                   name="PODate"
-                  value={
-                    poDetails.PODate
-                  }
+                  value={poDetails.PODate}
                   onChange={handleChange}
                 />
-
               </div>
 
               <div className="requestor-field">
-
                 <label>
                   PO Amount
-                  <span className="required">
-                    *
-                  </span>
+                  <span className="required">*</span>
                 </label>
 
                 <input
                   type="number"
                   name="POAmount"
-                  value={
-                    poDetails.POAmount
-                  }
+                  value={poDetails.POAmount}
                   onChange={handleChange}
                   placeholder="Enter Amount"
                   min="0"
                 />
-
               </div>
-
             </div>
-
           </div>
 
           {/* BUTTONS */}
           <div className="bottom-btn-wrapper">
-
             <button
               className="draft-btn"
-              onClick={
-                handleSaveAsDraft
-              }
+              onClick={handleSaveAsDraft}
               disabled={isSaving}
             >
-
-              {isSaving
-                ? "Saving..."
-                : "Save as Draft"}
-
+              {isSaving ? "Saving..." : "Save as Draft"}
             </button>
 
             <button
@@ -770,33 +500,19 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               onClick={handleSubmit}
               disabled={isSaving}
             >
-
-              {isSaving
-                ? "Submitting..."
-                : "Submit"}
-
+              {isSaving ? "Submitting..." : "Submit"}
             </button>
 
             <button
               className="exit-btn"
-              onClick={() =>
-                history.push(
-                  "/UserDashboard",
-                )
-              }
+              onClick={() => history.push("/UserDashboard")}
               disabled={isSaving}
             >
-
               Exit
-
             </button>
-
           </div>
-
         </div>
-
       </div>
-
     </section>
   );
 };
