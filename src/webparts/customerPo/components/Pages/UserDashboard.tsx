@@ -237,10 +237,11 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                           <button
                             className="action-btn edit-btn"
                             onClick={() =>
-                              history.push({
-                                pathname: "/EditPoRequest",
-                                state: { item },
-                              })
+                              history.push(
+                                `/EditPoRequest?requestId=${encodeURIComponent(
+                                  item.CustomerPORequestID,
+                                )}`,
+                              )
                             }
                           >
                             <FontAwesomeIcon icon={faPenToSquare} />
@@ -250,7 +251,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                         <td>{item.CustomerPORequestID}</td>
                         <td>{formatDate(item.RequestDate)}</td>
                         <td>{item.VendorCode}</td>
-                        <td>{item.VendoName}</td>
+                        <td>{item.VendorName}</td>
                         <td>{item.PONumber}</td>
                         <td>{Number(item.POAmount || 0).toLocaleString()}</td>
                         <td>{item.CustomerName}</td>

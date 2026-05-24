@@ -201,6 +201,8 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
     RM: employeeData.ReportingManager,
 
+    Department: employeeData.Department,
+
     HOD: employeeData.HOD,
 
     EmployeeStatus: employeeData.EmployeeStatus,

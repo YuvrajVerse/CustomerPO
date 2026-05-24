@@ -13,6 +13,7 @@ export interface ICustomerPOItem {
   ContactNo: number | null;
 
   Division: string;
+  Department: string;
   Location: string;
 
   RM: string;
@@ -32,7 +33,7 @@ export interface ICustomerPOItem {
   PODescription: string;
 
   VendorCode: string;
-  VendoName: string;
+  VendorName: string;
   VendorState: string;
   VendorAddress: string;
 
@@ -47,6 +48,8 @@ export interface ICustomerPOItem {
   CurrentApprover: string;
 
   Status: string;
+
+  RequesterRemarks: string;
 
   Created: string | null;
   Modified: string | null;
@@ -69,6 +72,7 @@ export interface ICustomerPOPayload {
   ContactNo?: number | null;
 
   Division?: string;
+  Department?: string;
   Location?: string;
 
   RM?: string;
@@ -88,7 +92,7 @@ export interface ICustomerPOPayload {
   PODescription?: string;
 
   VendorCode?: string;
-  VendoName?: string;
+  VendorName?: string;
   VendorState?: string;
   VendorAddress?: string;
 
@@ -103,6 +107,8 @@ export interface ICustomerPOPayload {
   CurrentApprover?: string;
 
   Status?: string;
+
+  RequesterRemarks?: string;
 }
 
 export interface ICustomerPOOps {
@@ -172,6 +178,7 @@ export default function CustomerPOOps(): ICustomerPOOps {
         ContactNo: item.ContactNo ?? null,
 
         Division: item.Division ?? "",
+        Department: item.Department ?? "",
         Location: item.Location ?? "",
 
         RM: item.RM ?? "",
@@ -191,7 +198,7 @@ export default function CustomerPOOps(): ICustomerPOOps {
         PODescription: item.PODescription ?? "",
 
         VendorCode: item.VendorCode ?? "",
-        VendoName: item.VendoName ?? "",
+        VendorName: item.VendorName ?? "",
         VendorState: item.VendorState ?? "",
         VendorAddress: item.VendorAddress ?? "",
 
@@ -206,6 +213,8 @@ export default function CustomerPOOps(): ICustomerPOOps {
         CurrentApprover: item.CurrentApprover ?? "",
 
         Status: item.Status ?? "",
+
+        RequesterRemarks: item.RequesterRemarks ?? "",
 
         Created: item.Created ?? null,
         Modified: item.Modified ?? null,
