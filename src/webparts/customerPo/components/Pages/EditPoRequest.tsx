@@ -52,9 +52,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const { id } = useParams<IRouteParams>();
 
-  // IMPORTANT
-  // CPO/26/00007 becomes CPO%2F26%2F00007 in URL
-  // decodeURIComponent converts it back correctly
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
@@ -101,7 +98,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       ItemAmount: "",
 
-      GST: "",
+      GST: "18",
 
       GSTAmount: "",
 
@@ -171,7 +168,10 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               const updatedRows = parsedRows.map(
                 (row: IGridRow, index: number) => ({
                   ...row,
+
                   id: row.id || index + 1,
+
+                  GST: row.GST || "18",
                 }),
               );
 
@@ -225,25 +225,51 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }));
   };
 
-  // GRID CHANGE
+  // GRID CHANGE WITH AUTO CALCULATION
 
   const handleGridChange = (
     rowId: number,
-
     field: keyof IGridRow,
-
     value: string,
   ): void => {
     setGridRows((prev) =>
-      prev.map((row) =>
-        row.id === rowId
-          ? {
-              ...row,
+      prev.map((row) => {
+        if (row.id !== rowId) return row;
 
-              [field]: value,
-            }
-          : row,
-      ),
+        const updatedRow = {
+          ...row,
+
+          [field]: value,
+        };
+
+        const quantity = parseFloat(updatedRow.Quantity || "0");
+
+        const amount = parseFloat(updatedRow.Amount || "0");
+
+        // ITEM AMOUNT
+
+        const itemAmount = quantity * amount;
+
+        // GST %
+
+        const gstPercent = parseFloat(updatedRow.GST || "0");
+
+        // GST AMOUNT
+
+        const gstAmount = (itemAmount * gstPercent) / 100;
+
+        // TOTAL AMOUNT
+
+        const totalAmount = itemAmount + gstAmount;
+
+        updatedRow.ItemAmount = itemAmount ? itemAmount.toFixed(2) : "";
+
+        updatedRow.GSTAmount = gstAmount ? gstAmount.toFixed(2) : "";
+
+        updatedRow.TotalAmount = totalAmount ? totalAmount.toFixed(2) : "";
+
+        return updatedRow;
+      }),
     );
   };
 
@@ -267,7 +293,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       ItemAmount: "",
 
-      GST: "",
+      GST: "18",
 
       GSTAmount: "",
 
@@ -293,6 +319,34 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
 
     setGridRows((prev) => prev.filter((row) => row.id !== id));
+  };
+
+  // SAVE / SUBMIT JSON PAYLOAD
+
+  const getPayload = () => {
+    return {
+      POCategory: extraFields.POCategory,
+
+      PODescription: extraFields.PODescription,
+
+      VendorCode: extraFields.VendorCode,
+
+      VendorName: extraFields.VendorName,
+
+      VendorState: extraFields.VendorState,
+
+      VendorAddress: extraFields.VendorAddress,
+
+      PaymentTerms: extraFields.PaymentTerms,
+
+      SupplyByDate: extraFields.SupplyByDate,
+
+      RequesterRemarks: extraFields.RequesterRemarks,
+
+      // STORE GRID AS JSON
+
+      ItemDetails: JSON.stringify(gridRows),
+    };
   };
 
   // READ ONLY FIELD
@@ -660,6 +714,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
                       <td>
                         <input
+                          type="number"
                           value={row.Quantity}
                           onChange={(e) =>
                             handleGridChange(row.id, "Quantity", e.target.value)
@@ -669,6 +724,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
                       <td>
                         <input
+                          type="number"
                           value={row.Amount}
                           onChange={(e) =>
                             handleGridChange(row.id, "Amount", e.target.value)
@@ -676,52 +732,37 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                         />
                       </td>
 
-                      <td>
-                        <input
-                          value={row.ItemAmount}
-                          onChange={(e) =>
-                            handleGridChange(
-                              row.id,
-                              "ItemAmount",
-                              e.target.value,
-                            )
-                          }
-                        />
-                      </td>
+                      {/* ITEM AMOUNT */}
 
                       <td>
-                        <input
+                        <input value={row.ItemAmount} readOnly />
+                      </td>
+
+                      {/* GST */}
+
+                      <td>
+                        <select
+                          className="gst-select"
                           value={row.GST}
                           onChange={(e) =>
                             handleGridChange(row.id, "GST", e.target.value)
                           }
-                        />
+                        >
+                          <option value="18">GST 18%</option>
+                          {/* <option value="12">CGST / SGST 12%</option> */}
+                        </select>
                       </td>
 
-                      <td>
-                        <input
-                          value={row.GSTAmount}
-                          onChange={(e) =>
-                            handleGridChange(
-                              row.id,
-                              "GSTAmount",
-                              e.target.value,
-                            )
-                          }
-                        />
-                      </td>
+                      {/* GST AMOUNT */}
 
                       <td>
-                        <input
-                          value={row.TotalAmount}
-                          onChange={(e) =>
-                            handleGridChange(
-                              row.id,
-                              "TotalAmount",
-                              e.target.value,
-                            )
-                          }
-                        />
+                        <input value={row.GSTAmount} readOnly />
+                      </td>
+
+                      {/* TOTAL AMOUNT */}
+
+                      <td>
+                        <input value={row.TotalAmount} readOnly />
                       </td>
 
                       <td className="action-cell">
@@ -765,9 +806,27 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             {/* BUTTONS */}
 
             <div className="bottom-btn-wrapper">
-              <button className="draft-btn">Save as Draft</button>
+              <button
+                className="draft-btn"
+                onClick={() => {
+                  const payload = getPayload();
 
-              <button className="submit-btn-new">Submit</button>
+                  console.log("Draft Payload :", payload);
+                }}
+              >
+                Save as Draft
+              </button>
+
+              <button
+                className="submit-btn-new"
+                onClick={() => {
+                  const payload = getPayload();
+
+                  console.log("Submit Payload :", payload);
+                }}
+              >
+                Submit
+              </button>
 
               <button
                 className="exit-btn"
