@@ -20,7 +20,7 @@ import CustomerPOOps, {
 import "../Pages/CSS/EditPoRequest.scss";
 
 interface IRouteParams {
-  requestId: string;
+  id: string;
 }
 
 interface IGridRow {
@@ -50,14 +50,11 @@ interface IGridRow {
 const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
 
-  const { requestId } = useParams<IRouteParams>();
+  const { id } = useParams<IRouteParams>();
 
   // IMPORTANT
   // CPO/26/00007 becomes CPO%2F26%2F00007 in URL
   // decodeURIComponent converts it back correctly
-
-  const decodedRequestId = decodeURIComponent(requestId);
-
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
@@ -113,10 +110,10 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   ]);
 
   React.useEffect(() => {
-    if (decodedRequestId) {
+    if (id) {
       getPOData();
     }
-  }, [decodedRequestId]);
+  }, [id]);
 
   // FETCH DATA
 
@@ -124,10 +121,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     setIsLoading(true);
 
     try {
-      console.log("Decoded Request ID :", decodedRequestId);
-
       const response = await customerPOOps.getCustomerPOData(
-        `CustomerPORequestID eq '${decodedRequestId}'`,
+        `Id eq ${id}`,
         {
           column: "Id",
           isAscending: false,
@@ -382,15 +377,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 value={poData?.EmployeeStatus || ""}
               />
 
-              <ReadOnlyField
-                label="Division"
-                value={poData?.Division || ""}
-              />
+              <ReadOnlyField label="Division" value={poData?.Division || ""} />
 
-              <ReadOnlyField
-                label="Location"
-                value={poData?.Location || ""}
-              />
+              <ReadOnlyField label="Location" value={poData?.Location || ""} />
 
               <ReadOnlyField
                 label="Contact No."

@@ -237,11 +237,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                           <button
                             className="action-btn edit-btn"
                             onClick={() =>
-                              history.push(
-                                `/EditPoRequest?requestId=${encodeURIComponent(
-                                  item.CustomerPORequestID,
-                                )}`,
-                              )
+                              history.push(`/EditPoRequest/${item.Id}`)
                             }
                           >
                             <FontAwesomeIcon icon={faPenToSquare} />

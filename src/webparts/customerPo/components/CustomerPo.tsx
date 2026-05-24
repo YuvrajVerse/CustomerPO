@@ -24,7 +24,7 @@ export default class CustomerPo extends React.Component<ICustomerPoProps> {
             <Route exact path="/NewPoRequest" render={() => <NewPoRequest {...this.props} />}/>
             <Route
               exact
-              path="/EditPoRequest"
+              path="/EditPoRequest/:id"
               render={() => <EditPoRequest {...this.props} />}
 />          </Switch>
         </HashRouter>
