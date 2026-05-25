@@ -1,26 +1,18 @@
 import * as React from "react";
-
 import { faBars, faPlus, faTimes } from "@fortawesome/free-solid-svg-icons";
-
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-
 import { useHistory, useParams } from "react-router-dom";
-
 import Swal from "sweetalert2";
-
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
-
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-
 import CustomerPOOps, {
   ICustomerPOItem,
 } from "../../services/BAL/CustomerPOMaster";
-
 import VendorMasterOps, {
   IVendorMasterItem,
 } from "../../services/BAL/VendorMaster";
-
+import SPCRUDOPS from "../../services/DAL/spcrudops";
 import "../Pages/CSS/EditPoRequest.scss";
 
 interface IRouteParams {
@@ -29,102 +21,75 @@ interface IRouteParams {
 
 interface IGridRow {
   id: number;
-
   ItemName: string;
-
   ItemCode: string;
-
   PlantUnit: string;
-
   DeliveryLocation: string;
-
   Quantity: string;
-
   Amount: string;
-
   ItemAmount: string;
-
   GST: string;
-
   GSTAmount: string;
-
   TotalAmount: string;
 }
 
 const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
-
   const { id } = useParams<IRouteParams>();
 
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
-
   const vendorMasterOps = React.useMemo(() => VendorMasterOps(), []);
 
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
-
   const [isLoading, setIsLoading] = React.useState(false);
-
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
-
   const [vendorList, setVendorList] = React.useState<IVendorMasterItem[]>([]);
-
   const [attachments, setAttachments] = React.useState<any[]>([]);
-
   const [selectedFiles, setSelectedFiles] = React.useState<File[]>([]);
 
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
-
     PODescription: "",
-
     VendorCode: "",
-
     VendorName: "",
-
     VendorState: "",
-
     VendorAddress: "",
-
     PaymentTerms: "",
-
     SupplyByDate: "",
-
     RequesterRemarks: "",
   });
 
   const [gridRows, setGridRows] = React.useState<IGridRow[]>([
     {
       id: 1,
-
       ItemName: "",
-
       ItemCode: "",
-
       PlantUnit: "",
-
       DeliveryLocation: "",
-
       Quantity: "",
-
       Amount: "",
-
       ItemAmount: "",
-
       GST: "18",
-
       GSTAmount: "",
-
       TotalAmount: "",
     },
   ]);
 
+  const documentLibraryName = "CustomerPODocs";
+
+  const getFolderName = (): string => {
+    return `PO_${id}`;
+  };
+
+  const getFolderServerRelativeUrl = (): string => {
+    return `${props.currentSPContext.pageContext.web.serverRelativeUrl}/${documentLibraryName}/${getFolderName()}`;
+  };
+
   React.useEffect(() => {
     if (id) {
       getPOData();
-
       getVendorData();
-
-      getAttachments();
+      getAttachmentsFromLibrary();
     }
   }, [id]);
 
@@ -142,24 +107,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       setVendorList(response);
     } catch (error) {
       console.log("Vendor Fetch Error", error);
-    }
-  };
-
-  const getAttachments = async (): Promise<void> => {
-    try {
-      const spCrudOps = await import("../../services/DAL/spcrudops");
-
-      const ops = await spCrudOps.default();
-
-      const response = await ops.getAttachments(
-        "CustomerPO",
-        Number(id),
-        props,
-      );
-
-      setAttachments(response);
-    } catch (error) {
-      console.log("Attachment Fetch Error", error);
     }
   };
 
@@ -183,23 +130,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
         setExtraFields({
           POCategory: data.POCategory || "",
-
           PODescription: data.PODescription || "",
-
           VendorCode: data.VendorCode || "",
-
           VendorName: data.VendorName || "",
-
           VendorState: data.VendorState || "",
-
           VendorAddress: data.VendorAddress || "",
-
           PaymentTerms: data.PaymentTerms || "",
-
           SupplyByDate: data.SupplyByDate
             ? data.SupplyByDate.split("T")[0]
             : "",
-
           RequesterRemarks: data.RequesterRemarks || "",
         });
 
@@ -211,9 +150,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               const updatedRows = parsedRows.map(
                 (row: IGridRow, index: number) => ({
                   ...row,
-
                   id: row.id || index + 1,
-
                   GST: row.GST || "18",
                 }),
               );
@@ -221,22 +158,82 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               setGridRows(updatedRows);
             }
           } catch (error) {
-            console.log("ItemDetails Parse Error", error);
+            console.log("Parse Error", error);
           }
         }
       }
     } catch (error) {
-      console.error("Fetch Error :", error);
+      console.log("Fetch Error", error);
 
       Swal.fire({
         title: "Error",
-
-        text: "Failed to fetch PO details.",
-
+        text: "Failed to fetch data",
         icon: "error",
       });
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const ensureFolderExists = async (): Promise<void> => {
+    try {
+      const spCrudOps = await SPCRUDOPS();
+
+      await spCrudOps.createFolder(documentLibraryName, getFolderName(), props);
+    } catch (error) {
+      console.log("Folder already exists", error);
+    }
+  };
+
+  const uploadFilesToLibrary = async (): Promise<void> => {
+    try {
+      if (selectedFiles.length === 0) return;
+
+      const spCrudOps = await SPCRUDOPS();
+
+      await ensureFolderExists();
+
+      for (const file of selectedFiles) {
+        await spCrudOps.uploadFile(getFolderServerRelativeUrl(), file, props);
+      }
+
+      await getAttachmentsFromLibrary();
+
+      setSelectedFiles([]);
+    } catch (error) {
+      console.log("Upload Error", error);
+      throw error;
+    }
+  };
+
+  const getAttachmentsFromLibrary = async (): Promise<void> => {
+    try {
+      const webUrl = props.currentSPContext.pageContext.web.absoluteUrl;
+
+      const endpoint = `${webUrl}/_api/web/GetFolderByServerRelativeUrl('${getFolderServerRelativeUrl()}')/Files`;
+
+      const response = await fetch(endpoint, {
+        method: "GET",
+        headers: {
+          Accept: "application/json;odata=verbose",
+        },
+      });
+
+      const result = await response.json();
+
+      if (result?.d?.results) {
+        const files = result.d.results.map((file: any) => ({
+          name: file.Name,
+          url: `${webUrl}${file.ServerRelativeUrl}`,
+        }));
+
+        setAttachments(files);
+      } else {
+        setAttachments([]);
+      }
+    } catch (error) {
+      console.log("Attachment Fetch Error", error);
+      setAttachments([]);
     }
   };
 
@@ -254,7 +251,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
     setExtraFields((prev) => ({
       ...prev,
-
       [name]: value,
     }));
   };
@@ -270,11 +266,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
     setExtraFields((prev) => ({
       ...prev,
-
       VendorName: vendorName,
-
       VendorCode: selectedVendor?.VendorCode || "",
-
       VendorAddress: selectedVendor?.Address || "",
     }));
   };
@@ -298,20 +291,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
         const updatedRow = {
           ...row,
-
           [field]: value,
         };
 
         const quantity = parseFloat(updatedRow.Quantity || "0");
-
         const amount = parseFloat(updatedRow.Amount || "0");
 
         const itemAmount = quantity * amount;
-
         const gstPercent = parseFloat(updatedRow.GST || "0");
-
         const gstAmount = (itemAmount * gstPercent) / 100;
-
         const totalAmount = itemAmount + gstAmount;
 
         updatedRow.ItemAmount = itemAmount ? itemAmount.toFixed(2) : "";
@@ -330,25 +318,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       ...prev,
       {
         id: Date.now(),
-
         ItemName: "",
-
         ItemCode: "",
-
         PlantUnit: "",
-
         DeliveryLocation: "",
-
         Quantity: "",
-
         Amount: "",
-
         ItemAmount: "",
-
         GST: "18",
-
         GSTAmount: "",
-
         TotalAmount: "",
       },
     ]);
@@ -358,9 +336,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     if (gridRows.length === 1) {
       Swal.fire({
         title: "Warning",
-
-        text: "At least one row is required.",
-
+        text: "At least one row required",
         icon: "warning",
       });
 
@@ -370,7 +346,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     setGridRows((prev) => prev.filter((row) => row.id !== id));
   };
 
-  // GRID VALIDATION
   const validateGridRows = (): boolean => {
     for (let i = 0; i < gridRows.length; i++) {
       const row = gridRows[i];
@@ -391,26 +366,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
         return false;
       }
-
-      if (Number(row.Quantity) <= 0) {
-        Swal.fire({
-          title: "Validation",
-          text: `Quantity should be greater than 0 in row ${i + 1}`,
-          icon: "warning",
-        });
-
-        return false;
-      }
-
-      if (Number(row.Amount) <= 0) {
-        Swal.fire({
-          title: "Validation",
-          text: `Amount should be greater than 0 in row ${i + 1}`,
-          icon: "warning",
-        });
-
-        return false;
-      }
     }
 
     return true;
@@ -418,32 +373,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const validateForm = (): boolean => {
     if (!extraFields.POCategory) {
-      Swal.fire("Validation", "PO Category is required", "warning");
-
+      Swal.fire("Validation", "PO Category required", "warning");
       return false;
     }
 
     if (!extraFields.VendorName) {
-      Swal.fire("Validation", "Vendor Name is required", "warning");
-
-      return false;
-    }
-
-    if (!extraFields.VendorState) {
-      Swal.fire("Validation", "Vendor State is required", "warning");
-
-      return false;
-    }
-
-    if (!extraFields.PaymentTerms) {
-      Swal.fire("Validation", "Payment Terms is required", "warning");
-
-      return false;
-    }
-
-    if (!extraFields.SupplyByDate) {
-      Swal.fire("Validation", "Supply By Date is required", "warning");
-
+      Swal.fire("Validation", "Vendor Name required", "warning");
       return false;
     }
 
@@ -470,29 +405,17 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const getPayload = (status: string) => {
     return {
       POCategory: extraFields.POCategory,
-
       PODescription: extraFields.PODescription,
-
       VendorCode: extraFields.VendorCode,
-
       VendorName: extraFields.VendorName,
-
       VendorState: extraFields.VendorState,
-
       VendorAddress: extraFields.VendorAddress,
-
       PaymentTerms: extraFields.PaymentTerms,
-
       SupplyByDate: extraFields.SupplyByDate,
-
       RequesterRemarks: extraFields.RequesterRemarks,
-
       Status: status,
-
       ItemDetails: JSON.stringify(gridRows),
-
       WorkflowHistory: buildWorkflowHistory(status),
-
       CurrentApprover:
         status === "Pending for Approval" ? poData?.RM || "" : "",
     };
@@ -513,35 +436,25 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       await customerPOOps.updateCustomerPO(Number(id), payload, props);
 
       if (selectedFiles.length > 0) {
-        const spCrudOps = await import("../../services/DAL/spcrudops");
-
-        const ops = await spCrudOps.default();
-
-        for (const file of selectedFiles) {
-          await ops.uploadAttachment("CustomerPO", Number(id), file, props);
-        }
+        await uploadFilesToLibrary();
       }
 
       Swal.fire({
         title: "Success",
-
         text:
           status === "Saved as Draft"
             ? "Draft Saved Successfully"
             : "PO Submitted Successfully",
-
         icon: "success",
       });
 
       history.push("/UserDashboard");
     } catch (error) {
-      console.log("Saved Error", error);
+      console.log("Save Error", error);
 
       Swal.fire({
         title: "Error",
-
         text: "Something went wrong",
-
         icon: "error",
       });
     } finally {
@@ -551,12 +464,10 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const ReadOnlyField: React.FC<{
     label: string;
-
     value: string | number;
   }> = ({ label, value }) => (
     <div className="requestor-field">
       <label>{label}</label>
-
       <input type="text" value={value || ""} disabled />
     </div>
   );
@@ -671,13 +582,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   onChange={handleExtraFieldChange}
                 >
                   <option value="">Select</option>
-
                   <option value="Standard">Standard</option>
-
                   <option value="Blanket">Blanket</option>
-
                   <option value="Contract">Contract</option>
-
                   <option value="Planned">Planned</option>
                 </select>
               </div>
@@ -763,6 +670,14 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
                 <input type="file" multiple onChange={handleAttachmentChange} />
 
+                {selectedFiles.length > 0 && (
+                  <div className="selected-files">
+                    {selectedFiles.map((file, index) => (
+                      <div key={index}>{file.name}</div>
+                    ))}
+                  </div>
+                )}
+
                 <div className="attachment-list">
                   {attachments.length > 0 ? (
                     attachments.map((file, index) => (
@@ -788,25 +703,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 <thead>
                   <tr>
                     <th>Item Name</th>
-
                     <th>Item Code</th>
-
                     <th>Plant / Unit</th>
-
                     <th>Delivery Location</th>
-
                     <th>Quantity</th>
-
                     <th>Amount</th>
-
                     <th>Item Amount</th>
-
                     <th>GST</th>
-
                     <th>GST Amount</th>
-
                     <th>Total Amount</th>
-
                     <th>Action</th>
                   </tr>
                 </thead>
