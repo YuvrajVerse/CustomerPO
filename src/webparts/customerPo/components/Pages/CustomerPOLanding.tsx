@@ -2,12 +2,9 @@ import * as React from "react";
 import { faBars, faUser, faUserCheck } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHistory } from "react-router-dom";
-
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
-
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-
 import "../Pages/CSS/CustomerPOLanding.scss";
 
 const InitiatorLanding: React.FC<ICustomerPoProps> = (props) => {

@@ -10,7 +10,7 @@ import userLogo from "../../assets/Images/userLogo.png";
 import type { ICustomerPoProps } from "../ICustomerPoProps";
 
 import EmployeeMasterOps from "../../services/BAL/EmployeeMaster";
-
+import "../../services/DAL/spcrudops";
 import CustomerPOOps, {
   ICustomerPOPayload,
 } from "../../services/BAL/CustomerPOMaster";
@@ -18,9 +18,17 @@ import CustomerPOOps, {
 import CustomerPORequestIDMasterOps from "../../services/BAL/CustomerPOIncrementalIDMaster";
 
 import "../Pages/CSS/NewPoRequest.scss";
-
+import SPCRUDOPS from "../../services/DAL/spcrudops";
+interface IApproverDetails {
+  Id: number;
+  Name: string;
+  Role: string;
+  Level: number;
+  status: string;
+}
 const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
+  const spcrudops = SPCRUDOPS();
 
   const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
 
@@ -49,14 +57,16 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     Department: "",
     RequestDate: currentDate,
   });
-
+  const [approvers, setApprovers] = React.useState<number[]>([]);
   const [poDetails, setPoDetails] = React.useState({
     PONumber: "",
     CustomerName: "",
     PODate: "",
     POAmount: "",
   });
-
+  const [approverDetails, setApproverDetails] = React.useState<
+    IApproverDetails[]
+  >([]);
   React.useEffect(() => {
     if (props.userEmail) {
       getEmployeeDetails();
@@ -91,6 +101,24 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           EmployeeStatus: emp.EmployeeStatus || "",
           Department: emp.Department || "",
           RequestDate: currentDate,
+        });
+        const rmId = emp.ReportingManagerId;
+        const hodId = emp.HODId;
+
+        const userApprovers = [rmId, hodId].filter((id): id is number => !!id);
+
+        const uniqueApprovers = userApprovers.filter(
+          (value, index, self) => self.indexOf(value) === index,
+        );
+
+        setApprovers(uniqueApprovers);
+
+        // 🔥 NEW: Fetch Roles From Matrix
+        buildApprovalFlow({
+          RMId: emp.ReportingManagerId,
+          HODId: emp.HODId,
+          RM: emp.ReportingManager,
+          HOD: emp.HOD,
         });
       }
     } catch (error) {
@@ -182,22 +210,36 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     isDraft: boolean,
     requestID: string,
   ): ICustomerPOPayload => {
-    const workflowEntry = {
-      Action: isDraft ? "Saved as Draft" : "Submitted for Approval",
+    const approverslist = approvers || [];
 
-      ActionBy: employeeData.EmployeeName,
+    // First approver
+    const currentApprover = approverslist.length > 0 ? approverslist[0] : null;
 
-      ActionDate: new Date().toISOString(),
+    // Save complete matrix
+    const allApproversJson = JSON.stringify(approverDetails);
 
-      Status: isDraft ? "Saved as Draft" : "Pending for Approval",
-    };
+    // Workflow
+    const workflowHistory = [
+      {
+        CurrentApprover: employeeData.EmployeeName,
+
+        ActionTaken: isDraft ? "Saved as Draft" : "Request Created",
+
+        Comment: "",
+
+        Date: new Date().toISOString(),
+
+        CurrentStatus: isDraft ? "Saved as Draft" : "Submitted",
+      },
+    ];
 
     return {
-      // KEEP TITLE EMPTY
+      // General
       Title: "",
 
       RequestDate: employeeData.RequestDate,
 
+      // Employee
       EmployeeCode: employeeData.EmployeeCode,
 
       EmployeeName: employeeData.EmployeeName,
@@ -208,21 +250,18 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       Division: employeeData.Division,
 
+      Department: employeeData.Department,
+
       Location: employeeData.Location,
 
       RM: employeeData.ReportingManager,
-
-      Department: employeeData.Department,
 
       HOD: employeeData.HOD,
 
       EmployeeStatus: employeeData.EmployeeStatus,
 
-      // USER ENTERED PO NUMBER
+      // PO
       PONumber: poDetails.PONumber,
-
-      // SYSTEM GENERATED REQUEST ID
-      CustomerPORequestID: requestID,
 
       CustomerName: poDetails.CustomerName,
 
@@ -230,12 +269,18 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
 
+      CustomerPORequestID: requestID,
+
+      // Status
       Status: isDraft ? "Saved as Draft" : "Update PO Information",
 
-      // ONLY MAP APPROVER ON SUBMIT
-      CurrentApprover: isDraft ? "" : employeeData.ReportingManager,
+      // Approval
+      CurrentApproverId: currentApprover,
 
-      WorkflowHistory: JSON.stringify([workflowEntry]),
+      ApprovalMatrix: allApproversJson,
+
+      // Workflow
+      WorkflowHistory: JSON.stringify(workflowHistory),
     };
   };
 
@@ -282,6 +327,28 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // ─────────────────────────────────────────────
   const handleSubmit = async (): Promise<void> => {
     const { PONumber, CustomerName, PODate, POAmount } = poDetails;
+    const approverslist = approvers || [];
+
+    // Current approver
+    const currentApprover = approverslist.length > 0 ? approverslist[0] : null;
+
+    // ONLY ONE next approver
+    const nextApprover = approverslist.length > 1 ? approverslist[1] : null;
+
+    // Save ALL approvers as JSON
+    const allApproversJson = JSON.stringify(approverDetails);
+
+    const now = new Date().toLocaleString();
+
+    const workflowHistory = [
+      {
+        CurrentApprover: employeeData.EmployeeName,
+        ActionTaken: "Request Created",
+        Comment: "",
+        Date: new Date().toISOString(),
+        CurrentStatus: "Submitted",
+      },
+    ];
 
     if (!PONumber || !CustomerName || !PODate || !POAmount) {
       Swal.fire({
@@ -325,6 +392,68 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       });
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  //-----------Build ApprovalFlow------------------------
+  const buildApprovalFlow = async (employeeData: any) => {
+    try {
+      const sp = await spcrudops;
+
+      const baseApprovers: IApproverDetails[] = [];
+
+      if (employeeData.RMId) {
+        baseApprovers.push({
+          Id: employeeData.RMId,
+          Name: employeeData.RM,
+          Role: "RM",
+          Level: 1,
+          status: "Pending",
+        });
+      }
+
+      if (employeeData.HODId) {
+        baseApprovers.push({
+          Id: employeeData.HODId,
+          Name: employeeData.HOD,
+          Role: "HOD",
+          Level: 2,
+          status: "",
+        });
+      }
+
+      // 🔥 Map UI type to Backend RequestType
+
+      const matrixData = await sp.getData(
+        "CustomerPOApprovalMatrix",
+        "Title,Role,Approver/Id,Approver/Title,Level/Level",
+        "Approver,Level",
+        `Status eq 'Active'`,
+        { column: "Level", isAscending: true },
+        //5000,
+        props,
+      );
+
+      const matrixApprovers = matrixData.map((item: any, index: number) => ({
+        Id: item.Approver?.Id,
+        Name: item.Approver?.Title,
+        Role: item.Role,
+        Level: baseApprovers.length + index + 1,
+        status: "",
+      }));
+
+      // ✅ Keep all approvers including duplicates
+      const fullFlow = [...baseApprovers, ...matrixApprovers];
+
+      // ✅ First approver should always be pending
+      if (fullFlow.length > 0) {
+        fullFlow[0].status = "Pending";
+      }
+
+      setApproverDetails(fullFlow);
+      setApprovers(fullFlow.map((a) => a.Id));
+    } catch (error) {
+      console.error("Error building approval flow:", error);
     }
   };
 
@@ -375,7 +504,15 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           <div className="page-header">
             <h2 className="page-title">Basic PO Form</h2>
           </div>
+          <div className="approval-ribbon">
+            <div className="ribbon-step initiator">{"Initiator"}</div>
 
+            {approverDetails.map((approver, index) => (
+              <div key={index} className="ribbon-step approver">
+                {approver.Name}
+              </div>
+            ))}
+          </div>
           {/* REQUESTOR INFORMATION */}
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>

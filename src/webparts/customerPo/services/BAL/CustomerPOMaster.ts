@@ -1,8 +1,11 @@
+// CustomerPOMaster.ts
+
 import { ICustomerPoProps } from "../../components/ICustomerPoProps";
 import SPCRUDOPS from "../DAL/spcrudops";
 
 export interface ICustomerPOItem {
   Id: number | null;
+
   Title: string;
 
   RequestDate: string | null;
@@ -47,9 +50,15 @@ export interface ICustomerPOItem {
 
   CurrentApprover: string;
 
+  CurrentApproverId: number | null;
+
+  ApprovalMatrix: string;
+
   Status: string;
 
   RequesterRemarks: string;
+
+  ApproverRemarks: string;
 
   Created: string | null;
   Modified: string | null;
@@ -106,9 +115,15 @@ export interface ICustomerPOPayload {
 
   CurrentApprover?: string;
 
+  CurrentApproverId?: number | null;
+
+  ApprovalMatrix?: string;
+
   Status?: string;
 
   RequesterRemarks?: string;
+
+  ApproverRemarks?: string;
 }
 
 export interface ICustomerPOOps {
@@ -152,12 +167,15 @@ export default function CustomerPOOps(): ICustomerPOOps {
         "CustomerPO",
 
         `*,
+        CurrentApprover/Id,
+        CurrentApprover/Title,
         Author/Id,
         Author/Title,
         Editor/Id,
         Editor/Title`,
 
-        `Author,
+        `CurrentApprover,
+        Author,
         Editor`,
 
         filter,
@@ -210,11 +228,17 @@ export default function CustomerPOOps(): ICustomerPOOps {
 
         WorkflowHistory: item.WorkflowHistory ?? "",
 
-        CurrentApprover: item.CurrentApprover ?? "",
+        CurrentApprover: item.CurrentApprover?.Title ?? "",
+
+        CurrentApproverId: item.CurrentApprover?.Id ?? null,
+
+        ApprovalMatrix: item.ApprovalMatrix ?? "",
 
         Status: item.Status ?? "",
 
         RequesterRemarks: item.RequesterRemarks ?? "",
+
+        ApproverRemarks: item.ApproverRemarks ?? "",
 
         Created: item.Created ?? null,
         Modified: item.Modified ?? null,

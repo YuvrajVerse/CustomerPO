@@ -229,7 +229,12 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                     paginatedData.map((item) => (
                       <tr key={item.Id || 0}>
                         <td>
-                          <button className="action-btn view-btn">
+                          <button
+                            className="action-btn view-btn"
+                            onClick={() =>
+                              history.push(`/ViewPoRequest/${item.Id}`)
+                            }
+                          >
                             <FontAwesomeIcon icon={faEye} />
                           </button>
                         </td>
