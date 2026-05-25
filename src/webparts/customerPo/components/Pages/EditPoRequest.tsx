@@ -17,6 +17,10 @@ import CustomerPOOps, {
   ICustomerPOItem,
 } from "../../services/BAL/CustomerPOMaster";
 
+import VendorMasterOps, {
+  IVendorMasterItem,
+} from "../../services/BAL/VendorMaster";
+
 import "../Pages/CSS/EditPoRequest.scss";
 
 interface IRouteParams {
@@ -54,11 +58,19 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
 
+  const vendorMasterOps = React.useMemo(() => VendorMasterOps(), []);
+
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
 
   const [isLoading, setIsLoading] = React.useState(false);
 
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
+
+  const [vendorList, setVendorList] = React.useState<IVendorMasterItem[]>([]);
+
+  const [attachments, setAttachments] = React.useState<any[]>([]);
+
+  const [selectedFiles, setSelectedFiles] = React.useState<File[]>([]);
 
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
@@ -109,10 +121,47 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   React.useEffect(() => {
     if (id) {
       getPOData();
+
+      getVendorData();
+
+      getAttachments();
     }
   }, [id]);
 
-  // FETCH DATA
+  const getVendorData = async (): Promise<void> => {
+    try {
+      const response = await vendorMasterOps.getVendorMasterData(
+        `Status eq 'Active'`,
+        {
+          column: "VendorName",
+          isAscending: true,
+        },
+        props,
+      );
+
+      setVendorList(response);
+    } catch (error) {
+      console.log("Vendor Fetch Error", error);
+    }
+  };
+
+  const getAttachments = async (): Promise<void> => {
+    try {
+      const spCrudOps = await import("../../services/DAL/spcrudops");
+
+      const ops = await spCrudOps.default();
+
+      const response = await ops.getAttachments(
+        "CustomerPO",
+        Number(id),
+        props,
+      );
+
+      setAttachments(response);
+    } catch (error) {
+      console.log("Attachment Fetch Error", error);
+    }
+  };
 
   const getPOData = async (): Promise<void> => {
     setIsLoading(true);
@@ -127,14 +176,10 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         props,
       );
 
-      console.log("Response :", response);
-
       if (response.length > 0) {
         const data = response[0];
 
         setPoData(data);
-
-        // PREFILL EDITABLE FIELDS
 
         setExtraFields({
           POCategory: data.POCategory || "",
@@ -158,8 +203,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           RequesterRemarks: data.RequesterRemarks || "",
         });
 
-        // PREFILL GRID DATA
-
         if (data.ItemDetails) {
           try {
             const parsedRows = JSON.parse(data.ItemDetails);
@@ -178,17 +221,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               setGridRows(updatedRows);
             }
           } catch (error) {
-            console.log("ItemDetails parse error", error);
+            console.log("ItemDetails Parse Error", error);
           }
         }
-      } else {
-        Swal.fire({
-          title: "No Data Found",
-
-          text: "No PO Request found for this Request ID.",
-
-          icon: "warning",
-        });
       }
     } catch (error) {
       console.error("Fetch Error :", error);
@@ -205,16 +240,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // SIDEBAR
-
   const toggleSidebar = (): void => {
     setIsSidebarOpen((prev) => !prev);
   };
 
-  // EXTRA FIELD CHANGE
-
   const handleExtraFieldChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+    e:
+      | React.ChangeEvent<HTMLInputElement>
+      | React.ChangeEvent<HTMLTextAreaElement>
+      | React.ChangeEvent<HTMLSelectElement>,
   ): void => {
     const { name, value } = e.target;
 
@@ -225,7 +259,33 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }));
   };
 
-  // GRID CHANGE WITH AUTO CALCULATION
+  const handleVendorChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ): void => {
+    const vendorName = e.target.value;
+
+    const selectedVendor = vendorList.find(
+      (vendor) => vendor.VendorName === vendorName,
+    );
+
+    setExtraFields((prev) => ({
+      ...prev,
+
+      VendorName: vendorName,
+
+      VendorCode: selectedVendor?.VendorCode || "",
+
+      VendorAddress: selectedVendor?.Address || "",
+    }));
+  };
+
+  const handleAttachmentChange = (
+    e: React.ChangeEvent<HTMLInputElement>,
+  ): void => {
+    if (e.target.files) {
+      setSelectedFiles(Array.from(e.target.files));
+    }
+  };
 
   const handleGridChange = (
     rowId: number,
@@ -246,19 +306,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
         const amount = parseFloat(updatedRow.Amount || "0");
 
-        // ITEM AMOUNT
-
         const itemAmount = quantity * amount;
-
-        // GST %
 
         const gstPercent = parseFloat(updatedRow.GST || "0");
 
-        // GST AMOUNT
-
         const gstAmount = (itemAmount * gstPercent) / 100;
-
-        // TOTAL AMOUNT
 
         const totalAmount = itemAmount + gstAmount;
 
@@ -273,37 +325,34 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     );
   };
 
-  // ADD ROW
-
   const addRow = (): void => {
-    const newRow: IGridRow = {
-      id: Date.now(),
+    setGridRows((prev) => [
+      ...prev,
+      {
+        id: Date.now(),
 
-      ItemName: "",
+        ItemName: "",
 
-      ItemCode: "",
+        ItemCode: "",
 
-      PlantUnit: "",
+        PlantUnit: "",
 
-      DeliveryLocation: "",
+        DeliveryLocation: "",
 
-      Quantity: "",
+        Quantity: "",
 
-      Amount: "",
+        Amount: "",
 
-      ItemAmount: "",
+        ItemAmount: "",
 
-      GST: "18",
+        GST: "18",
 
-      GSTAmount: "",
+        GSTAmount: "",
 
-      TotalAmount: "",
-    };
-
-    setGridRows((prev) => [...prev, newRow]);
+        TotalAmount: "",
+      },
+    ]);
   };
-
-  // DELETE ROW
 
   const deleteRow = (id: number): void => {
     if (gridRows.length === 1) {
@@ -321,9 +370,104 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     setGridRows((prev) => prev.filter((row) => row.id !== id));
   };
 
-  // SAVE / SUBMIT JSON PAYLOAD
+  // GRID VALIDATION
+  const validateGridRows = (): boolean => {
+    for (let i = 0; i < gridRows.length; i++) {
+      const row = gridRows[i];
 
-  const getPayload = () => {
+      if (
+        !row.ItemName ||
+        !row.ItemCode ||
+        !row.PlantUnit ||
+        !row.DeliveryLocation ||
+        !row.Quantity ||
+        !row.Amount
+      ) {
+        Swal.fire({
+          title: "Validation",
+          text: `Please fill all required fields in row ${i + 1}`,
+          icon: "warning",
+        });
+
+        return false;
+      }
+
+      if (Number(row.Quantity) <= 0) {
+        Swal.fire({
+          title: "Validation",
+          text: `Quantity should be greater than 0 in row ${i + 1}`,
+          icon: "warning",
+        });
+
+        return false;
+      }
+
+      if (Number(row.Amount) <= 0) {
+        Swal.fire({
+          title: "Validation",
+          text: `Amount should be greater than 0 in row ${i + 1}`,
+          icon: "warning",
+        });
+
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  const validateForm = (): boolean => {
+    if (!extraFields.POCategory) {
+      Swal.fire("Validation", "PO Category is required", "warning");
+
+      return false;
+    }
+
+    if (!extraFields.VendorName) {
+      Swal.fire("Validation", "Vendor Name is required", "warning");
+
+      return false;
+    }
+
+    if (!extraFields.VendorState) {
+      Swal.fire("Validation", "Vendor State is required", "warning");
+
+      return false;
+    }
+
+    if (!extraFields.PaymentTerms) {
+      Swal.fire("Validation", "Payment Terms is required", "warning");
+
+      return false;
+    }
+
+    if (!extraFields.SupplyByDate) {
+      Swal.fire("Validation", "Supply By Date is required", "warning");
+
+      return false;
+    }
+
+    if (!validateGridRows()) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const buildWorkflowHistory = (status: string): string => {
+    const historyData = [
+      {
+        Action: status,
+        ActionBy: props.userDisplayName,
+        ActionDate: new Date().toISOString(),
+        Remarks: extraFields.RequesterRemarks || "",
+      },
+    ];
+
+    return JSON.stringify(historyData);
+  };
+
+  const getPayload = (status: string) => {
     return {
       POCategory: extraFields.POCategory,
 
@@ -343,13 +487,67 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       RequesterRemarks: extraFields.RequesterRemarks,
 
-      // STORE GRID AS JSON
+      Status: status,
 
       ItemDetails: JSON.stringify(gridRows),
+
+      WorkflowHistory: buildWorkflowHistory(status),
+
+      CurrentApprover:
+        status === "Pending for Approval" ? poData?.RM || "" : "",
     };
   };
 
-  // READ ONLY FIELD
+  const handleSave = async (
+    status: "Saved as Draft" | "Pending for Approval",
+  ): Promise<void> => {
+    try {
+      if (status === "Pending for Approval" && !validateForm()) {
+        return;
+      }
+
+      setIsLoading(true);
+
+      const payload = getPayload(status);
+
+      await customerPOOps.updateCustomerPO(Number(id), payload, props);
+
+      if (selectedFiles.length > 0) {
+        const spCrudOps = await import("../../services/DAL/spcrudops");
+
+        const ops = await spCrudOps.default();
+
+        for (const file of selectedFiles) {
+          await ops.uploadAttachment("CustomerPO", Number(id), file, props);
+        }
+      }
+
+      Swal.fire({
+        title: "Success",
+
+        text:
+          status === "Saved as Draft"
+            ? "Draft Saved Successfully"
+            : "PO Submitted Successfully",
+
+        icon: "success",
+      });
+
+      history.push("/UserDashboard");
+    } catch (error) {
+      console.log("Saved Error", error);
+
+      Swal.fire({
+        title: "Error",
+
+        text: "Something went wrong",
+
+        icon: "error",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const ReadOnlyField: React.FC<{
     label: string;
@@ -359,30 +557,20 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     <div className="requestor-field">
       <label>{label}</label>
 
-      <input
-        type="text"
-        value={isLoading ? "Loading..." : value || ""}
-        disabled
-      />
+      <input type="text" value={value || ""} disabled />
     </div>
   );
 
   return (
-    <section className="po-wrapper">
-      {/* SIDEBAR */}
-
-      <div className={`po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
+    <section className="edit-po-wrapper">
+      <div className={`edit-po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
         <div className="menu-icon" onClick={toggleSidebar}>
           <FontAwesomeIcon icon={faBars} />
         </div>
       </div>
 
-      {/* MAIN */}
-
-      <div className="po-main">
-        {/* HEADER */}
-
-        <div className="po-header">
+      <div className="edit-po-main">
+        <div className="edit-po-header">
           <div className="header-left">
             <div className="company-logo">
               <img src={sonaLogo} alt="Company Logo" />
@@ -398,14 +586,10 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           </div>
         </div>
 
-        {/* BODY */}
-
-        <div className="po-body">
+        <div className="edit-po-body">
           <div className="page-header">
             <h2 className="page-title">Edit PO Request</h2>
           </div>
-
-          {/* REQUESTOR INFORMATION */}
 
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>
@@ -436,7 +620,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               <ReadOnlyField label="Location" value={poData?.Location || ""} />
 
               <ReadOnlyField
-                label="Contact No."
+                label="Contact No"
                 value={poData?.ContactNo || ""}
               />
 
@@ -445,15 +629,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 value={poData?.RequestDate || ""}
               />
 
-              <div className="requestor-field col-span-2">
-                <label>Email</label>
-
-                <input
-                  type="text"
-                  value={isLoading ? "Loading..." : poData?.Email || ""}
-                  disabled
-                />
-              </div>
+              <ReadOnlyField label="Email" value={poData?.Email || ""} />
 
               <ReadOnlyField label="RM" value={poData?.RM || ""} />
 
@@ -461,39 +637,18 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             </div>
           </div>
 
-          {/* PURCHASE ORDER DETAILS */}
-
-          <div className="form-container second-form">
+          <div className="form-container">
             <div className="section-heading black-heading">
               Purchase Order Details Entry
             </div>
 
             <div className="basic-po-grid">
-              {/* PO NUMBER */}
+              <ReadOnlyField label="PO Number" value={poData?.PONumber || ""} />
 
-              <div className="requestor-field">
-                <label>PO Number</label>
-
-                <input
-                  type="text"
-                  value={isLoading ? "Loading..." : poData?.PONumber || ""}
-                  disabled
-                />
-              </div>
-
-              {/* CUSTOMER NAME */}
-
-              <div className="requestor-field">
-                <label>Customer Name</label>
-
-                <input
-                  type="text"
-                  value={isLoading ? "Loading..." : poData?.CustomerName || ""}
-                  disabled
-                />
-              </div>
-
-              {/* PO DATE */}
+              <ReadOnlyField
+                label="Customer Name"
+                value={poData?.CustomerName || ""}
+              />
 
               <div className="requestor-field">
                 <label>PO Date</label>
@@ -505,33 +660,27 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              {/* PO AMOUNT */}
+              <ReadOnlyField label="PO Amount" value={poData?.POAmount || ""} />
 
               <div className="requestor-field">
-                <label>PO Amount</label>
+                <label>PO Category *</label>
 
-                <input
-                  type="text"
-                  value={isLoading ? "Loading..." : poData?.POAmount || ""}
-                  disabled
-                />
-              </div>
-
-              {/* PO CATEGORY */}
-
-              <div className="requestor-field">
-                <label>PO Category</label>
-
-                <input
-                  type="text"
+                <select
                   name="POCategory"
                   value={extraFields.POCategory}
                   onChange={handleExtraFieldChange}
-                  placeholder="Enter PO Category"
-                />
-              </div>
+                >
+                  <option value="">Select</option>
 
-              {/* PO DESCRIPTION */}
+                  <option value="Standard">Standard</option>
+
+                  <option value="Blanket">Blanket</option>
+
+                  <option value="Contract">Contract</option>
+
+                  <option value="Planned">Planned</option>
+                </select>
+              </div>
 
               <div className="requestor-field">
                 <label>PO Description</label>
@@ -545,66 +694,49 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              {/* VENDOR CODE */}
+              <div className="requestor-field">
+                <label>Vendor Name *</label>
+
+                <select
+                  name="VendorName"
+                  value={extraFields.VendorName}
+                  onChange={handleVendorChange}
+                >
+                  <option value="">Select Vendor</option>
+
+                  {vendorList.map((vendor) => (
+                    <option key={vendor.Id} value={vendor.VendorName}>
+                      {vendor.VendorName}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div className="requestor-field">
                 <label>Vendor Code</label>
 
-                <input
-                  type="text"
-                  name="VendorCode"
-                  value={extraFields.VendorCode}
-                  onChange={handleExtraFieldChange}
-                  placeholder="Enter Vendor Code"
-                />
+                <input type="text" value={extraFields.VendorCode} readOnly />
               </div>
 
-              {/* VENDOR NAME */}
-
               <div className="requestor-field">
-                <label>Vendor Name</label>
-
-                <input
-                  type="text"
-                  name="VendorName"
-                  value={extraFields.VendorName}
-                  onChange={handleExtraFieldChange}
-                  placeholder="Enter Vendor Name"
-                />
-              </div>
-
-              {/* VENDOR STATE */}
-
-              <div className="requestor-field">
-                <label>Vendor State</label>
+                <label>Vendor State *</label>
 
                 <input
                   type="text"
                   name="VendorState"
                   value={extraFields.VendorState}
                   onChange={handleExtraFieldChange}
-                  placeholder="Enter Vendor State"
                 />
               </div>
-
-              {/* VENDOR ADDRESS */}
-
-              <div className="requestor-field col-span-2">
-                <label>Vendor Address</label>
-
-                <input
-                  type="text"
-                  name="VendorAddress"
-                  value={extraFields.VendorAddress}
-                  onChange={handleExtraFieldChange}
-                  placeholder="Enter Vendor Address"
-                />
-              </div>
-
-              {/* PAYMENT TERMS */}
 
               <div className="requestor-field">
-                <label>Payment Terms</label>
+                <label>Vendor Address</label>
+
+                <input type="text" value={extraFields.VendorAddress} readOnly />
+              </div>
+
+              <div className="requestor-field">
+                <label>Payment Terms *</label>
 
                 <input
                   type="text"
@@ -615,10 +747,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              {/* SUPPLY BY DATE */}
-
               <div className="requestor-field">
-                <label>Supply By Date</label>
+                <label>Supply By Date *</label>
 
                 <input
                   type="date"
@@ -628,14 +758,30 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              <div className="requestor-field">
+              <div className="requestor-field col-span-2">
                 <label>Add Attachment</label>
 
-                <input type="file" name="Attachment" />
+                <input type="file" multiple onChange={handleAttachmentChange} />
+
+                <div className="attachment-list">
+                  {attachments.length > 0 ? (
+                    attachments.map((file, index) => (
+                      <a
+                        key={index}
+                        href={file.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="attachment-link"
+                      >
+                        {file.name}
+                      </a>
+                    ))
+                  ) : (
+                    <span>No Attachments</span>
+                  )}
+                </div>
               </div>
             </div>
-
-            {/* TABLE */}
 
             <div className="table-wrapper">
               <table className="po-table">
@@ -732,34 +878,24 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                         />
                       </td>
 
-                      {/* ITEM AMOUNT */}
-
                       <td>
                         <input value={row.ItemAmount} readOnly />
                       </td>
 
-                      {/* GST */}
-
                       <td>
                         <select
-                          className="gst-select"
                           value={row.GST}
                           onChange={(e) =>
                             handleGridChange(row.id, "GST", e.target.value)
                           }
                         >
                           <option value="18">GST 18%</option>
-                          {/* <option value="12">CGST / SGST 12%</option> */}
                         </select>
                       </td>
-
-                      {/* GST AMOUNT */}
 
                       <td>
                         <input value={row.GSTAmount} readOnly />
                       </td>
-
-                      {/* TOTAL AMOUNT */}
 
                       <td>
                         <input value={row.TotalAmount} readOnly />
@@ -767,17 +903,17 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
                       <td className="action-cell">
                         <button
+                          type="button"
                           className="icon-btn add-btn"
                           onClick={addRow}
-                          type="button"
                         >
                           <FontAwesomeIcon icon={faPlus} />
                         </button>
 
                         <button
+                          type="button"
                           className="icon-btn delete-btn"
                           onClick={() => deleteRow(row.id)}
-                          type="button"
                         >
                           <FontAwesomeIcon icon={faTimes} />
                         </button>
@@ -788,42 +924,31 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               </table>
             </div>
 
-            {/* REMARKS */}
-
             <div className="remarks-section">
               <div className="requestor-field remarks-field">
-                <label>Requestor Remarks</label>
+                <label>Requester Remarks</label>
 
                 <textarea
                   name="RequesterRemarks"
                   value={extraFields.RequesterRemarks}
                   onChange={handleExtraFieldChange}
-                  placeholder="Enter Remarks"
                 />
               </div>
             </div>
 
-            {/* BUTTONS */}
-
             <div className="bottom-btn-wrapper">
               <button
                 className="draft-btn"
-                onClick={() => {
-                  const payload = getPayload();
-
-                  console.log("Draft Payload :", payload);
-                }}
+                disabled={isLoading}
+                onClick={() => handleSave("Saved as Draft")}
               >
                 Save as Draft
               </button>
 
               <button
                 className="submit-btn-new"
-                onClick={() => {
-                  const payload = getPayload();
-
-                  console.log("Submit Payload :", payload);
-                }}
+                disabled={isLoading}
+                onClick={() => handleSave("Pending for Approval")}
               >
                 Submit
               </button>

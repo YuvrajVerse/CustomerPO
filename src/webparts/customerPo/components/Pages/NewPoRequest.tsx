@@ -181,50 +181,63 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const buildPayload = (
     isDraft: boolean,
     requestID: string,
-  ): ICustomerPOPayload => ({
-    // KEEP TITLE EMPTY
-    Title: "",
+  ): ICustomerPOPayload => {
+    const workflowEntry = {
+      Action: isDraft ? "Saved as Draft" : "Submitted for Approval",
 
-    RequestDate: employeeData.RequestDate,
+      ActionBy: employeeData.EmployeeName,
 
-    EmployeeCode: employeeData.EmployeeCode,
+      ActionDate: new Date().toISOString(),
 
-    EmployeeName: employeeData.EmployeeName,
+      Status: isDraft ? "Saved as Draft" : "Pending for Approval",
+    };
 
-    Email: employeeData.EmployeeEmail,
+    return {
+      // KEEP TITLE EMPTY
+      Title: "",
 
-    ContactNo: employeeData.ContactNo ? Number(employeeData.ContactNo) : null,
+      RequestDate: employeeData.RequestDate,
 
-    Division: employeeData.Division,
+      EmployeeCode: employeeData.EmployeeCode,
 
-    Location: employeeData.Location,
+      EmployeeName: employeeData.EmployeeName,
 
-    RM: employeeData.ReportingManager,
+      Email: employeeData.EmployeeEmail,
 
-    Department: employeeData.Department,
+      ContactNo: employeeData.ContactNo ? Number(employeeData.ContactNo) : null,
 
-    HOD: employeeData.HOD,
+      Division: employeeData.Division,
 
-    EmployeeStatus: employeeData.EmployeeStatus,
+      Location: employeeData.Location,
 
-    // USER ENTERED PO NUMBER
-    PONumber: poDetails.PONumber,
+      RM: employeeData.ReportingManager,
 
-    // SYSTEM GENERATED REQUEST ID
-    CustomerPORequestID: requestID,
+      Department: employeeData.Department,
 
-    CustomerName: poDetails.CustomerName,
+      HOD: employeeData.HOD,
 
-    PODate: poDetails.PODate || null,
+      EmployeeStatus: employeeData.EmployeeStatus,
 
-    POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
+      // USER ENTERED PO NUMBER
+      PONumber: poDetails.PONumber,
 
-    Status: isDraft ? "Saved as Draft" : "Update PO Information",
+      // SYSTEM GENERATED REQUEST ID
+      CustomerPORequestID: requestID,
 
-    CurrentApprover: isDraft ? "" : employeeData.ReportingManager,
+      CustomerName: poDetails.CustomerName,
 
-    WorkflowHistory: "",
-  });
+      PODate: poDetails.PODate || null,
+
+      POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
+
+      Status: isDraft ? "Saved as Draft" : "Update PO Information",
+
+      // ONLY MAP APPROVER ON SUBMIT
+      CurrentApprover: isDraft ? "" : employeeData.ReportingManager,
+
+      WorkflowHistory: JSON.stringify([workflowEntry]),
+    };
+  };
 
   // ─────────────────────────────────────────────
   // SAVE AS DRAFT

@@ -2,11 +2,8 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
+  background: #f5f6fa;
 }
-
-// ─────────────────────────────────────────────
-// SIDEBAR
-// ─────────────────────────────────────────────
 
 .edit-po-sidebar {
   width: 220px;
@@ -15,32 +12,23 @@
   transition: width 0.3s ease;
 
   &.close {
-    width: 48px;
+    width: 56px;
   }
 
   .menu-icon {
-    padding: 16px;
     color: #fff;
+    padding: 18px;
     cursor: pointer;
     font-size: 18px;
   }
 }
-
-// ─────────────────────────────────────────────
-// MAIN
-// ─────────────────────────────────────────────
 
 .edit-po-main {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  background: #f5f6fa;
 }
-
-// ─────────────────────────────────────────────
-// HEADER
-// ─────────────────────────────────────────────
 
 .edit-po-header {
   display: flex;
@@ -48,383 +36,246 @@
   align-items: center;
 
   background: #fff;
-  padding: 12px 20px;
-
-  border-bottom: 1px solid #ddd;
+  padding: 12px 22px;
+  border-bottom: 1px solid #e5e7eb;
 
   position: sticky;
   top: 0;
   z-index: 100;
 
-  min-height: 64px;
-  box-sizing: border-box;
-
-  .header-left {
-    display: flex;
-    align-items: center;
-
-    .company-logo {
-      display: flex;
-      align-items: center;
-
-      img {
-        height: 36px;
-        width: auto;
-        object-fit: contain;
-        display: block;
-      }
-    }
+  .company-logo img {
+    height: 38px;
+    object-fit: contain;
   }
 
   .header-right {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
 
     .user-name {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: 600;
-      color: #000;
+      color: #111827;
     }
 
-    .user-icon {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      img {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-        object-fit: cover;
-        border: 1px solid #dcdcdc;
-      }
+    .user-icon img {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
     }
   }
 }
-
-// ─────────────────────────────────────────────
-// BODY
-// ─────────────────────────────────────────────
 
 .edit-po-body {
   padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
 }
-
-// ─────────────────────────────────────────────
-// PAGE TITLE
-// ─────────────────────────────────────────────
 
 .page-header {
-  .page-title {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    color: #1e3a5f;
-  }
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
-// ─────────────────────────────────────────────
-// FORM CONTAINER
-// ─────────────────────────────────────────────
+.page-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #1e3a5f;
+}
 
 .form-container {
   background: #fff;
-  border-radius: 8px;
-  padding: 20px 24px;
-
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
 }
-
-// ─────────────────────────────────────────────
-// SECTION HEADING
-// ─────────────────────────────────────────────
 
 .section-heading {
-  font-size: 15px;
-  font-weight: 600;
-
-  color: #fff;
   background: #000;
-
-  padding: 8px 14px;
-  border-radius: 4px;
-
-  margin-bottom: 18px;
-
-  &.black-heading {
-    background: #000;
-  }
+  color: #fff;
+  padding: 11px 16px;
+  border-radius: 6px;
+  margin-bottom: 22px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
 }
 
-// ─────────────────────────────────────────────
-// REQUESTOR GRID
-// ─────────────────────────────────────────────
-
-.requestor-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-
-  gap: 14px 20px;
-
-  @media (max-width: 1024px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
+.black-heading {
+  background: #111827;
 }
 
-// ─────────────────────────────────────────────
-// BASIC PO GRID
-// ─────────────────────────────────────────────
-
+.requestor-grid,
 .basic-po-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-
-  gap: 14px 20px;
-
-  @media (max-width: 1024px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
 }
-
-// ─────────────────────────────────────────────
-// FORM FIELD
-// ─────────────────────────────────────────────
 
 .requestor-field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
 
   &.col-span-2 {
     grid-column: span 2;
   }
 
+  &.attachment-field {
+    grid-column: span 2;
+  }
+
   label {
     font-size: 12px;
-    font-weight: 600;
-
-    color: #000;
-
+    font-weight: 700;
+    color: #111827;
     text-transform: uppercase;
     letter-spacing: 0.3px;
   }
 
   input,
+  select,
   textarea {
-    border: 1px solid #d0d5dd;
-    border-radius: 5px;
-
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
     font-size: 13px;
-    color: #333;
-
+    color: #111827;
     background: #fff;
-
-    outline: none;
-
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
-
     box-sizing: border-box;
+    transition: all 0.2s ease;
+    font-family: inherit;
 
     &:focus {
+      outline: none;
       border-color: #1e3a5f;
-      box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+      box-shadow: 0 0 0 3px rgba(30, 58, 95, 0.12);
     }
 
-    &:disabled {
-      background: #f0f2f5;
-      color: #666;
+    &:disabled,
+    &:read-only {
+      background: #f3f4f6;
+      color: #4b5563;
       cursor: not-allowed;
     }
   }
 
-  input {
-    height: 36px;
-    padding: 0 10px;
-
-    &[type="date"] {
-      color: #333;
-    }
-
-    &[type="number"] {
-      -moz-appearance: textfield;
-
-      &::-webkit-inner-spin-button,
-      &::-webkit-outer-spin-button {
-        display: none;
-      }
-    }
-
-    &[type="file"] {
-      padding: 6px 10px;
-      height: auto;
-      background: #fff;
-    }
+  input,
+  select {
+    height: 40px;
+    padding: 0 12px;
   }
 
   textarea {
-    min-height: 100px;
-    padding: 10px;
+    min-height: 90px;
+    padding: 10px 12px;
     resize: vertical;
-    font-family: inherit;
+    line-height: 1.5;
   }
 }
 
-// ─────────────────────────────────────────────
-// TABLE WRAPPER
-// ─────────────────────────────────────────────
-
-.table-wrapper {
-  overflow-x: auto;
-  margin-top: 24px;
-
-  border-radius: 6px;
+/* SINGLE LINE LOOK FOR PAYMENT TERMS */
+.single-line-field {
+  input {
+    height: 40px;
+  }
 }
 
-// ─────────────────────────────────────────────
-// TABLE
-// ─────────────────────────────────────────────
+/* FIX ALIGNMENT FOR MULTILINE FIELDS */
+.textarea-field {
+  align-self: stretch;
+
+  textarea {
+    min-height: 92px;
+  }
+}
+
+.table-wrapper {
+  margin-top: 28px;
+  overflow-x: auto;
+  border-radius: 10px;
+  border: 1px solid #dfe3ea;
+  background: #fff;
+}
 
 .po-table {
   width: 100%;
   min-width: 1600px;
-
   border-collapse: collapse;
 
-  table-layout: fixed;
-
-  th,
-  td {
-    border: 1px solid #d9d9d9;
-    padding: 6px;
-    text-align: center;
-    vertical-align: middle;
+  thead {
+    background: #000;
   }
 
   th {
-    background: #000000;
+    background: #000;
+    color: #fff;
     font-size: 12px;
-    font-weight: 700;
+    font-weight: 600;
+    padding: 12px 8px;
+    border: 1px solid #979797;
     white-space: nowrap;
-    color: #ffffff;
   }
 
   td {
+    border: 1px solid #e5e7eb;
+    padding: 8px;
     background: #fff;
     vertical-align: middle;
+  }
+
+  tbody tr:nth-child(even) td {
+    background: #fafafa;
   }
 
   td input,
   td select {
     width: 100%;
-    min-width: 120px;
-
-    height: 34px;
-
-    border: 1px solid #4d4b4b;
-    border-radius: 4px;
-
-    padding: 0 8px;
-
+    height: 36px;
+    border: 1px solid #d1d5db;
+    border-radius: 5px;
+    padding: 0 10px;
     font-size: 12px;
-
-    outline: none;
+    box-sizing: border-box;
     background: #fff;
 
-    box-sizing: border-box;
-
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
-
     &:focus {
+      outline: none;
       border-color: #1e3a5f;
       box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
     }
 
     &:read-only {
-      background: #f5f7fa;
-      color: #555;
-      font-weight: 600;
+      background: #f3f4f6;
     }
   }
 }
-
-// ─────────────────────────────────────────────
-// GST SELECT
-// ─────────────────────────────────────────────
-
-.gst-select {
-  cursor: pointer;
-
-  appearance: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23333' viewBox='0 0 16 16'%3E%3Cpath d='M1.5 5.5l6 6 6-6'/%3E%3C/svg%3E");
-
-  background-repeat: no-repeat;
-
-  background-position: right 10px center;
-
-  background-size: 10px;
-
-  padding-right: 28px;
-}
-
-// ─────────────────────────────────────────────
-// ACTION BUTTON CELL
-// ─────────────────────────────────────────────
 
 .action-cell {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 60px;
 }
 
-// ─────────────────────────────────────────────
-// ICON BUTTONS
-// ─────────────────────────────────────────────
-
 .icon-btn {
+  width: 30px;
+  height: 30px;
   border: none;
-
-  width: 28px;
-  height: 28px;
-
-  border-radius: 4px;
-
-  cursor: pointer;
+  border-radius: 5px;
   color: #fff;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  transition:
-    opacity 0.2s,
-    transform 0.1s;
+  cursor: pointer;
+  transition: 0.2s ease;
 
   &:hover {
-    opacity: 0.9;
-  }
-
-  &:active {
-    transform: translateY(1px);
+    transform: scale(1.05);
   }
 }
 
@@ -436,103 +287,166 @@
   background: #d32f2f;
 }
 
-// ─────────────────────────────────────────────
-// REMARKS
-// ─────────────────────────────────────────────
-
 .remarks-section {
   margin-top: 28px;
 }
 
 .remarks-field {
   width: 100%;
-  max-width: 600px;
 }
-
-// ─────────────────────────────────────────────
-// BUTTON WRAPPER
-// ─────────────────────────────────────────────
 
 .bottom-btn-wrapper {
-  margin-top: 30px;
-
+  margin-top: 32px;
   display: flex;
   justify-content: center;
-  align-items: center;
-
-  gap: 12px;
+  gap: 16px;
   flex-wrap: wrap;
 }
-
-// ─────────────────────────────────────────────
-// COMMON BUTTONS
-// ─────────────────────────────────────────────
 
 .draft-btn,
 .submit-btn-new,
 .exit-btn {
+  min-width: 170px;
+  height: 42px;
   border: none;
-
-  height: 38px;
-  min-width: 140px;
-
-  padding: 0 20px;
-
-  border-radius: 5px;
-
+  border-radius: 6px;
+  color: #fff;
   font-size: 14px;
   font-weight: 600;
-
   cursor: pointer;
-  color: #fff;
-
-  transition:
-    background 0.2s,
-    transform 0.1s,
-    opacity 0.2s;
-
-  &:active {
-    transform: translateY(1px);
-  }
+  transition: 0.2s ease;
 
   &:disabled {
     opacity: 0.6;
     cursor: not-allowed;
   }
-}
 
-// ─────────────────────────────────────────────
-// DRAFT BUTTON
-// ─────────────────────────────────────────────
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+  }
+}
 
 .draft-btn {
   background: #0078d4;
-
-  &:hover {
-    background: #006cbf;
-  }
 }
-
-// ─────────────────────────────────────────────
-// SUBMIT BUTTON
-// ─────────────────────────────────────────────
 
 .submit-btn-new {
   background: #107c10;
-
-  &:hover {
-    background: #0b6a0b;
-  }
 }
-
-// ─────────────────────────────────────────────
-// EXIT BUTTON
-// ─────────────────────────────────────────────
 
 .exit-btn {
   background: #d32f2f;
+}
 
-  &:hover {
-    background: #b71c1c;
+/* ATTACHMENT SECTION */
+.attachment-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.file-input {
+  border: 1px dashed #9ca3af;
+  border-radius: 8px;
+  padding: 12px;
+  background: #f9fafb;
+
+  input[type="file"] {
+    border: none;
+    padding: 0;
+    background: transparent;
+    height: auto;
+  }
+}
+
+.attachment-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2px;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #0078d4;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid #bfdbfe;
+    transition: 0.2s ease;
+
+    &:hover {
+      background: #dbeafe;
+      text-decoration: none;
+    }
+  }
+
+  span {
+    font-size: 13px;
+    color: #6b7280;
+  }
+}
+
+/* VALIDATION RED BORDER */
+.field-error {
+  border-color: #dc2626 !important;
+}
+
+/* RESPONSIVE */
+@media (max-width: 1200px) {
+  .requestor-grid,
+  .basic-po-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .edit-po-body {
+    padding: 16px;
+  }
+
+  .form-container {
+    padding: 18px;
+  }
+
+  .requestor-grid,
+  .basic-po-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .requestor-field {
+    &.col-span-2,
+    &.attachment-field {
+      grid-column: span 1;
+    }
+  }
+
+  .bottom-btn-wrapper {
+    flex-direction: column;
+
+    button {
+      width: 100%;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .edit-po-sidebar {
+    width: 56px;
+  }
+
+  .page-title {
+    font-size: 20px;
+  }
+
+  .edit-po-header {
+    padding: 10px 14px;
+  }
+
+  .po-table {
+    min-width: 1400px;
   }
 }

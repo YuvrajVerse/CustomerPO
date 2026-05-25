@@ -182,6 +182,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               <option value="Update PO Information">
                 Update PO Information
               </option>
+              <option value="Pending for Approval">Pending for Approval</option>
             </select>
 
             <button
@@ -234,14 +235,16 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                         </td>
 
                         <td>
-                          <button
-                            className="action-btn edit-btn"
-                            onClick={() =>
-                              history.push(`/EditPoRequest/${item.Id}`)
-                            }
-                          >
-                            <FontAwesomeIcon icon={faPenToSquare} />
-                          </button>
+                          {item.Status !== "Pending for Approval" && (
+                            <button
+                              className="action-btn edit-btn"
+                              onClick={() =>
+                                history.push(`/EditPoRequest/${item.Id}`)
+                              }
+                            >
+                              <FontAwesomeIcon icon={faPenToSquare} />
+                            </button>
+                          )}
                         </td>
 
                         <td>{item.CustomerPORequestID}</td>
@@ -267,7 +270,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               </table>
             </div>
 
-            {/* ✅ PAGINATION UI (ADDED ONLY) */}
             {filteredData.length > 0 && (
               <div className="pagination-wrapper">
                 <button
