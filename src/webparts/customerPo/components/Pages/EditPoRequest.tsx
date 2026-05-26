@@ -548,9 +548,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       CurrentApproverId:
         status === "Pending for Approval" ? currentApprover : null,
-
-      // CurrentApprover:
-      //   status === "Pending for Approval" ? approverDetails[0]?.Name || "" : "",
     };
   };
 
@@ -637,7 +634,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           </div>
 
           <div className="approval-ribbon">
-            <div className="ribbon-step initiator">Initiator</div>
+            <div className="ribbon-step initiator">
+              {poData?.EmployeeName || "Initiator"}
+            </div>
 
             {approverDetails.map((approver, index) => (
               <div

@@ -2,16 +2,14 @@ import * as React from "react";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHistory, useParams } from "react-router-dom";
-
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
-
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-
 import CustomerPOOps, {
   ICustomerPOItem,
 } from "../../services/BAL/CustomerPOMaster";
-
+import SPCRUDOPS from "../../services/DAL/spcrudops";
+import EmployeeMasterOps from "../../services/BAL/EmployeeMaster";
 import "../Pages/CSS/EditPoRequest.scss";
 
 interface IRouteParams {
@@ -32,13 +30,21 @@ interface IGridRow {
   TotalAmount: string;
 }
 
+interface IApproverDetails {
+  Id: number;
+  Name: string;
+  Role: string;
+  Level: number;
+  status: string;
+}
+
 const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
 
   const { id } = useParams<IRouteParams>();
 
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
-
+  const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
 
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
@@ -46,6 +52,10 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const [attachments, setAttachments] = React.useState<any[]>([]);
 
   const [isLoading, setIsLoading] = React.useState(false);
+
+  const [approverDetails, setApproverDetails] = React.useState<
+    IApproverDetails[]
+  >([]);
 
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
@@ -75,9 +85,105 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     if (id) {
       getPOData();
       getAttachmentsFromLibrary();
+      getEmployeeDetails();
     }
   }, [id]);
 
+  // ================= BUILD APPROVAL FLOW =================
+
+  const buildApprovalFlow = async (data: any) => {
+    try {
+      const sp = await SPCRUDOPS();
+
+      const baseApprovers: IApproverDetails[] = [];
+
+      // RM
+      if (data.RMId || data.ReportingManagerId) {
+        baseApprovers.push({
+          Id: data.RMId || data.ReportingManagerId,
+          Name: data.RM || data.ReportingManager || "",
+          Role: "RM",
+          Level: 1,
+          status: "Pending",
+        });
+      }
+
+      // HOD
+      if (data.HODId) {
+        baseApprovers.push({
+          Id: data.HODId,
+          Name: data.HOD || "",
+          Role: "HOD",
+          Level: 2,
+          status: "",
+        });
+      }
+
+      const matrixData = await sp.getData(
+        "CustomerPOApprovalMatrix",
+        "Title,Role,Approver/Id,Approver/Title,Level/Level",
+        "Approver,Level",
+        `Status eq 'Active'`,
+        { column: "Level", isAscending: true },
+        props,
+      );
+
+      const matrixApprovers = matrixData.map(
+        (item: any, index: number) => ({
+          Id: item.Approver?.Id,
+          Name: item.Approver?.Title,
+          Role: item.Role,
+          Level: baseApprovers.length + index + 1,
+          status: "",
+        }),
+      );
+
+      const fullFlow = [...baseApprovers, ...matrixApprovers];
+
+      if (fullFlow.length > 0) {
+        fullFlow[0].status = "Pending";
+      }
+
+      console.log("VIEW FLOW", fullFlow);
+
+      setApproverDetails(fullFlow);
+    } catch (error) {
+      console.log("Approval Flow Error", error);
+    }
+  };
+
+  const getEmployeeDetails = async (): Promise<void> => {
+  try {
+    const response = await employeeMasterOps.getEmployeeMasterData(
+      `Employee/EMail eq '${props.userEmail}'`,
+      "",
+      props,
+    );
+
+    if (response.length > 0) {
+      const emp = response[0];
+
+      // Update PO Data RM/HOD fields
+      setPoData((prev: any) => ({
+        ...prev,
+        RM: emp.ReportingManager || "",
+        HOD: emp.HOD || "",
+        RMId: emp.ReportingManagerId || null,
+        HODId: emp.HODId || null,
+      }));
+
+      // Build Approval Flow
+      buildApprovalFlow({
+        RMId: emp.ReportingManagerId,
+        HODId: emp.HODId,
+        RM: emp.ReportingManager,
+        HOD: emp.HOD,
+      });
+    }
+  } catch (error) {
+    console.log("Employee Fetch Error", error);
+  }
+};
   const getPOData = async (): Promise<void> => {
     setIsLoading(true);
 
@@ -95,6 +201,9 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
         const data = response[0];
 
         setPoData(data);
+
+        // BUILD APPROVAL FLOW
+        // await buildApprovalFlow(data);
 
         setExtraFields({
           POCategory: data.POCategory || "",
@@ -129,6 +238,8 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
+  // ================= ATTACHMENTS =================
+
   const getAttachmentsFromLibrary = async (): Promise<void> => {
     try {
       const webUrl = props.currentSPContext.pageContext.web.absoluteUrl;
@@ -156,6 +267,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       }
     } catch (error) {
       console.log("Attachment Fetch Error", error);
+
       setAttachments([]);
     }
   };
@@ -209,6 +321,27 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
         <div className="edit-po-body">
           <div className="page-header">
             <h2 className="page-title">View PO Request</h2>
+          </div>
+
+          {/* APPROVAL RIBBON */}
+
+          <div className="approval-ribbon">
+            <div className="ribbon-step initiator">
+              {poData?.EmployeeName || "Initiator"}
+            </div>
+
+            {approverDetails.map((approver, index) => (
+              <div
+                key={index}
+                className={`ribbon-step approver ${
+                  approver.status === "Pending" ? "active" : ""
+                }`}
+              >
+                <div>{approver.Name}</div>
+
+                <small>{approver.Role}</small>
+              </div>
+            ))}
           </div>
 
           <div className="form-container">
@@ -420,9 +553,10 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                         <input value={row.ItemAmount} disabled />
                       </td>
 
-                     <td>
+                      <td>
                         <input value={`${row.GST}%`} disabled />
-                     </td>
+                      </td>
+
                       <td>
                         <input value={row.GSTAmount} disabled />
                       </td>
