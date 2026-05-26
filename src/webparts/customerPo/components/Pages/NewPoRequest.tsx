@@ -442,10 +442,10 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
         status: "",
       }));
 
-      // ✅ Keep all approvers including duplicates
+      //Keep all approvers including duplicates
       const fullFlow = [...baseApprovers, ...matrixApprovers];
 
-      // ✅ First approver should always be pending
+      //First approver should always be pending
       if (fullFlow.length > 0) {
         fullFlow[0].status = "Pending";
       }
