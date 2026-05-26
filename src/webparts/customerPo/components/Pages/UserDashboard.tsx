@@ -93,7 +93,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     setCurrentPage(1);
   }, [searchText, statusFilter, dashboardData]);
 
-  // ✅ PAGINATION LOGIC (ADDED ONLY)
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
   const paginatedData = filteredData.slice(
@@ -130,7 +129,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="dashboard-wrapper">
-      {/* ✅ BLACK LOADER (ADDED ONLY) */}
       {isLoading && (
         <div className="black-loader-overlay">
           <div className="black-spinner"></div>

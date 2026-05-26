@@ -58,8 +58,14 @@ const ApproverDashboard: React.FC<ICustomerPoProps> = (props) => {
         props,
       );
 
-      setDashboardData(response || []);
-      setFilteredData(response || []);
+      const loggedInUser = props.userDisplayName?.trim().toLowerCase();
+
+      const filteredApprovals = (response || []).filter(
+        (item) => item.CurrentApprover?.trim().toLowerCase() === loggedInUser,
+      );
+
+      setDashboardData(filteredApprovals);
+      setFilteredData(filteredApprovals);
       setCurrentPage(1);
     } catch (error) {
       console.error("Approver Dashboard Fetch Error:", error);
