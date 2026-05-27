@@ -42,10 +42,16 @@ interface IGridRow {
 }
 
 interface IWorkflowHistory {
-  CurrentApprover: string;
-  ActionTaken: string;
-  Date: string;
-  Comment: string;
+  CurrentApprover?: string;
+  ActionTaken?: string;
+  Comment?: string;
+  Date?: string;
+
+  ActionBy?: string;
+  Action?: string;
+  Remarks?: string;
+  ActionDate?: string;
+
   CurrentStatus?: string;
 }
 
@@ -660,22 +666,92 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           </div>
 
           <div className="approval-ribbon">
-            <div className="ribbon-step initiator">
-              {poData?.EmployeeName || "Initiator"}
-            </div>
+            {/* Initiator */}
+            {(() => {
+              const isSentBack = workflowHistory.some(
+                (x: any) =>
+                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              );
 
-            {approverDetails.map((approver, index) => (
-              <div
-                key={index}
-                className={`ribbon-step approver ${
-                  approver.status === "Pending" ? "active" : ""
-                }`}
-              >
-                <div>{approver.Name}</div>
+              const hasAnyHistory = workflowHistory.length > 0;
 
-                <small>{approver.Role}</small>
-              </div>
-            ))}
+              let initiatorClass = "pending";
+
+              if (isSentBack) {
+                initiatorClass = "current";
+              } else if (hasAnyHistory) {
+                initiatorClass = "approved";
+              } else {
+                initiatorClass = "current";
+              }
+
+              return (
+                <div className={`ribbon-step ${initiatorClass}`}>
+                  {poData?.EmployeeName || "Initiator"}
+                </div>
+              );
+            })()}
+
+            {/* Approvers */}
+            {approverDetails.map((approver, index) => {
+              const isSentBack = workflowHistory.some(
+                (x: any) =>
+                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              );
+
+              // Sent back → reset approvers to pending
+              if (isSentBack) {
+                return (
+                  <div key={index} className="ribbon-step pending">
+                    <div>{approver.Name}</div>
+
+                    <small>{approver.Role}</small>
+                  </div>
+                );
+              }
+
+              const approverHistory = workflowHistory.find(
+                (x: any) =>
+                  (x.ActionBy || x.CurrentApprover || "")
+                    .toLowerCase()
+                    .trim() === approver.Name.toLowerCase().trim(),
+              );
+
+              let ribbonClass = "pending";
+
+              // Rejected
+              if (
+                approverHistory?.Action === "Rejected" ||
+                approverHistory?.ActionTaken === "Rejected"
+              ) {
+                ribbonClass = "rejected";
+              }
+
+              // Approved
+              else if (
+                approverHistory?.Action === "Approved" ||
+                approverHistory?.ActionTaken === "Approved"
+              ) {
+                ribbonClass = "approved";
+              }
+
+              // Current approver
+              else if (
+                poData?.CurrentApprover &&
+                poData.CurrentApprover.toLowerCase().trim() ===
+                  approver.Name.toLowerCase().trim()
+              ) {
+                ribbonClass = "current";
+              }
+
+              return (
+                <div key={index} className={`ribbon-step ${ribbonClass}`}>
+                  <div>{approver.Name}</div>
+
+                  <small>{approver.Role}</small>
+                </div>
+              );
+            })}
           </div>
 
           <div className="form-container">

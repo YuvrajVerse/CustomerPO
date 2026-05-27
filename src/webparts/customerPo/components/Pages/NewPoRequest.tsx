@@ -504,10 +504,14 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           <div className="page-header">
             <h2 className="page-title">Basic PO Form</h2>
           </div>
+          {/* APPROVAL RIBBON */}
           <div className="approval-ribbon">
-            <div className="ribbon-step initiator">{props.userDisplayName}</div>
+            {/* Initiator */}
+            <div className="ribbon-step current">{props.userDisplayName}</div>
+
+            {/* Approvers */}
             {approverDetails.map((approver, index) => (
-              <div key={index} className="ribbon-step approver">
+              <div key={index} className="ribbon-step pending">
                 {approver.Name}
               </div>
             ))}
