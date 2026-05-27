@@ -41,6 +41,14 @@ interface IGridRow {
   TotalAmount: string;
 }
 
+interface IWorkflowHistory {
+  CurrentApprover: string;
+  ActionTaken: string;
+  Date: string;
+  Comment: string;
+  CurrentStatus?: string;
+}
+
 interface IApproverDetails {
   Id: number;
   Name: string;
@@ -68,7 +76,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const [approverDetails, setApproverDetails] = React.useState<
     IApproverDetails[]
   >([]);
-
+  const [workflowHistory, setWorkflowHistory] = React.useState<
+    IWorkflowHistory[]
+  >([]);
   const [currentApproval, setCurrentApproval] = React.useState<string>("");
 
   const [extraFields, setExtraFields] = React.useState({
@@ -238,6 +248,22 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         const data = response[0];
 
         setPoData(data);
+
+        // -------- Workflow History Parse --------
+        if (data.WorkflowHistory) {
+          try {
+            const parsedHistory = JSON.parse(data.WorkflowHistory);
+
+            if (Array.isArray(parsedHistory)) {
+              setWorkflowHistory(parsedHistory);
+            }
+          } catch (error) {
+            console.log("Workflow History Parse Error", error);
+
+            setWorkflowHistory([]);
+          }
+        }
+
         // -------- Build Approval Flow --------
         await buildApprovalFlow(data);
 
@@ -988,6 +1014,56 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   value={extraFields.RequesterRemarks}
                   onChange={handleExtraFieldChange}
                 />
+              </div>
+            </div>
+
+            {/* =========================================
+    Workflow History
+========================================= */}
+
+            <div className="workflow-history-container">
+              <div className="workflow-heading">Workflow History</div>
+
+              <div className="workflow-table-wrapper">
+                <table className="workflow-table">
+                  <thead>
+                    <tr>
+                      <th>Action By</th>
+                      <th>Action Taken</th>
+                      <th>Date</th>
+                      <th>Comment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {workflowHistory.length > 0 ? (
+                      workflowHistory.map((item: any, index: number) => (
+                        <tr key={index}>
+                          <td>
+                            {item.CurrentApprover || item.ActionBy || "-"}
+                          </td>
+
+                          <td>{item.ActionTaken || item.Action || "-"}</td>
+
+                          <td>
+                            {item.Date || item.ActionDate
+                              ? new Date(
+                                  item.Date || item.ActionDate,
+                                ).toLocaleString("en-GB")
+                              : "-"}
+                          </td>
+
+                          <td>{item.Comment || item.Remarks || "-"}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="no-history">
+                          No Workflow History Available
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
 
