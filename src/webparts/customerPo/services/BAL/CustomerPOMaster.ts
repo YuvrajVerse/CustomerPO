@@ -46,6 +46,7 @@ export interface ICustomerPOItem {
 
   ItemDetails: string;
 
+  // UPDATED
   WorkflowHistory: string;
 
   CurrentApprover: string;
@@ -111,6 +112,7 @@ export interface ICustomerPOPayload {
 
   ItemDetails?: string;
 
+  // UPDATED
   WorkflowHistory?: string;
 
   CurrentApprover?: string;
@@ -183,7 +185,7 @@ export default function CustomerPOOps(): ICustomerPOOps {
         props,
       );
 
-      const mapped = results.map((item: any) => ({
+      const mapped: ICustomerPOItem[] = results.map((item: any) => ({
         Id: item.Id ?? null,
 
         Title: item.Title ?? "",
@@ -226,6 +228,7 @@ export default function CustomerPOOps(): ICustomerPOOps {
 
         ItemDetails: item.ItemDetails ?? "",
 
+        // UPDATED
         WorkflowHistory: item.WorkflowHistory ?? "",
 
         CurrentApprover: item.CurrentApprover?.Title ?? "",
@@ -285,7 +288,11 @@ export default function CustomerPOOps(): ICustomerPOOps {
     try {
       const spCrudOpsInstance = await spCrudOps;
 
-      return await spCrudOpsInstance.insertData("CustomerPO", payload, props);
+      return await spCrudOpsInstance.insertData(
+        "CustomerPO",
+        payload,
+        props,
+      );
     } catch (error) {
       console.error("Error creating CustomerPO:", error);
       throw error;
@@ -319,7 +326,11 @@ export default function CustomerPOOps(): ICustomerPOOps {
     try {
       const spCrudOpsInstance = await spCrudOps;
 
-      return await spCrudOpsInstance.deleteData("CustomerPO", id, props);
+      return await spCrudOpsInstance.deleteData(
+        "CustomerPO",
+        id,
+        props,
+      );
     } catch (error) {
       console.error("Error deleting CustomerPO:", error);
       throw error;

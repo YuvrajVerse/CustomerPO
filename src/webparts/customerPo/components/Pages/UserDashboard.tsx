@@ -31,6 +31,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
   const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>(
     [],
   );
+
   const [filteredData, setFilteredData] = React.useState<ICustomerPOItem[]>([]);
 
   const [searchText, setSearchText] = React.useState("");
@@ -38,7 +39,10 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   const [isLoading, setIsLoading] = React.useState(false);
 
-  // ✅ PAGINATION (ADDED ONLY)
+  // ✅ ACTIVE TAB
+  const [activeTab, setActiveTab] = React.useState("Requester Dashboard");
+
+  // ✅ PAGINATION
   const [currentPage, setCurrentPage] = React.useState(1);
   const itemsPerPage = 5;
 
@@ -57,8 +61,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       );
 
       setDashboardData(response || []);
-      setFilteredData(response || []);
-      setCurrentPage(1); // reset page
     } catch (error) {
       console.error("Dashboard Fetch Error:", error);
     } finally {
@@ -73,6 +75,27 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
   React.useEffect(() => {
     let data = [...dashboardData];
 
+    if (activeTab === "Requester Dashboard") {
+      data = data.filter(
+        (item) =>
+          [
+            "Saved as Draft",
+            "Pending for Approval",
+            "Update PO Information",
+            "Sent Back",
+          ].indexOf(item.Status || "") !== -1,
+      );
+    }
+
+    if (activeTab === "Approved") {
+      data = data.filter((item) => item.Status === "Approved");
+    }
+
+    if (activeTab === "Rejected") {
+      data = data.filter((item) => item.Status === "Rejected");
+    }
+
+    // ✅ SEARCH FILTER
     if (searchText.trim()) {
       const search = searchText.toLowerCase();
 
@@ -85,13 +108,14 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       );
     }
 
+    // ✅ STATUS DROPDOWN FILTER
     if (statusFilter !== "All") {
       data = data.filter((item) => item.Status === statusFilter);
     }
 
     setFilteredData(data);
     setCurrentPage(1);
-  }, [searchText, statusFilter, dashboardData]);
+  }, [searchText, statusFilter, dashboardData, activeTab]);
 
   const totalPages = Math.ceil(filteredData.length / itemsPerPage);
 
@@ -120,8 +144,13 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     switch (status) {
       case "Saved as Draft":
         return "draft-status";
+
       case "Rejected":
         return "rejected-status";
+
+      case "Approved":
+        return "approved-status";
+
       default:
         return "pending-status";
     }
@@ -135,11 +164,46 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
         </div>
       )}
 
+      {/* ================= SIDEBAR ================= */}
+
       <div className={`dashboard-sidebar ${isSidebarOpen ? "open" : "close"}`}>
         <div className="menu-icon" onClick={toggleSidebar}>
           <FontAwesomeIcon icon={faBars} />
         </div>
+
+        {isSidebarOpen && (
+          <div className="sidebar-menu">
+            <div
+              className={`sidebar-item ${
+                activeTab === "Requester Dashboard" ? "active-tab" : ""
+              }`}
+              onClick={() => setActiveTab("Requester Dashboard")}
+            >
+              Requester Dashboard
+            </div>
+
+            <div
+              className={`sidebar-item ${
+                activeTab === "Approved" ? "active-tab" : ""
+              }`}
+              onClick={() => setActiveTab("Approved")}
+            >
+              Approved
+            </div>
+
+            <div
+              className={`sidebar-item ${
+                activeTab === "Rejected" ? "active-tab" : ""
+              }`}
+              onClick={() => setActiveTab("Rejected")}
+            >
+              Rejected
+            </div>
+          </div>
+        )}
       </div>
+
+      {/* ================= MAIN ================= */}
 
       <div className="dashboard-main">
         <div className="dashboard-header">
@@ -151,6 +215,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
+
             <div className="user-icon">
               <img src={userLogo} alt="User" />
             </div>
@@ -159,7 +224,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
         <div className="dashboard-body">
           <div className="dashboard-top">
-            <h2 className="dashboard-title">User Dashboard</h2>
+            <h2 className="dashboard-title">{activeTab}</h2>
           </div>
 
           <div className="dashboard-filter-card">
@@ -176,11 +241,20 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               onChange={(e) => setStatusFilter(e.target.value)}
             >
               <option value="All">Status</option>
+
               <option value="Saved as Draft">Saved as Draft</option>
+
               <option value="Update PO Information">
                 Update PO Information
               </option>
+
               <option value="Pending for Approval">Pending for Approval</option>
+
+              <option value="Approved">Approved</option>
+
+              <option value="Rejected">Rejected</option>
+
+              <option value="Sent Back">Sent Back</option>
             </select>
 
             <button
@@ -193,11 +267,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           </div>
 
           <div className="table-card">
-            {/* <div className="table-header">
-              <h3>Customer PO Requests</h3>
-              <span>Total Records : {filteredData.length}</span>
-            </div> */}
-
             <div className="table-wrapper">
               <table className="dashboard-table">
                 <thead>
@@ -241,7 +310,8 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
                         <td>
                           {item.Status !== "Pending for Approval" &&
-                            item.Status !== "Rejected" && (
+                            item.Status !== "Rejected" &&
+                            item.Status !== "Approved" && (
                               <button
                                 className="action-btn edit-btn"
                                 onClick={() =>
@@ -252,13 +322,21 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                               </button>
                             )}
                         </td>
+
                         <td>{item.CustomerPORequestID}</td>
+
                         <td>{formatDate(item.RequestDate)}</td>
+
                         <td>{item.VendorCode}</td>
+
                         <td>{item.VendorName}</td>
+
                         <td>{item.PONumber}</td>
+
                         <td>{Number(item.POAmount || 0).toLocaleString()}</td>
+
                         <td>{item.CustomerName}</td>
+
                         <td>{item.CurrentApprover || "-"}</td>
 
                         <td>
@@ -288,7 +366,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                 {[...Array(totalPages)].map((_, i) => (
                   <button
                     key={i}
-                    className={`page-btn ${currentPage === i + 1 ? "active-page" : ""}`}
+                    className={`page-btn ${
+                      currentPage === i + 1 ? "active-page" : ""
+                    }`}
                     onClick={() => changePage(i + 1)}
                   >
                     {i + 1}

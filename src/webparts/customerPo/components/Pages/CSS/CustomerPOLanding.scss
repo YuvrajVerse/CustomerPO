@@ -175,58 +175,6 @@ body {
   font-family: "Segoe UI";
 }
 
-
-/* =========================================================
-   12. SIDEBAR
-========================================================= */
-
-.landing-sidebar {
-  background: #000;
-  transition: 0.3s ease;
-  overflow: hidden;
-}
-
-.landing-sidebar.open {
-  width: 240px;
-}
-
-.landing-sidebar.close {
-  width: 80px;
-}
-
-.menu-icon {
-  color: #fff;
-  font-size: 22px;
-  cursor: pointer;
-  padding: 20px;
-}
-
-.sidebar-content {
-  padding: 20px 12px;
-}
-
-.sidebar-menu-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  color: #fff;
-  background: #1f1f1f;
-  padding: 14px 16px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: 0.3s ease;
-}
-
-.sidebar-menu-item:hover {
-  background: #333;
-}
-
-.sidebar-menu-item span {
-  font-size: 16px;
-  font-weight: 500;
-}
-
-
 /* =========================================================
    13. MAIN AREA
 ========================================================= */
@@ -236,7 +184,6 @@ body {
   display: flex;
   flex-direction: column;
 }
-
 
 /* =========================================================
    14. HEADER (UPDATED LOGO SUPPORT)
