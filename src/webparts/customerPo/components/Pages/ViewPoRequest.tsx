@@ -1,7 +1,7 @@
 import * as React from "react";
 import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useHistory, useParams } from "react-router-dom";
+import { useHistory, useParams, useLocation } from "react-router-dom";
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
 import type { ICustomerPoProps } from "../ICustomerPoProps";
@@ -54,29 +54,17 @@ interface IApproverDetails {
 
 const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
-
+  const location = useLocation();
+  const searchParams = new URLSearchParams(location.search);
+  const source = searchParams.get("source");
   const { id } = useParams<IRouteParams>();
-
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
-
   const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
-
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
-
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
-
   const [attachments, setAttachments] = React.useState<any[]>([]);
-
   const [isLoading, setIsLoading] = React.useState(false);
-
-  const [approverDetails, setApproverDetails] = React.useState<
-    IApproverDetails[]
-  >([]);
-
-  const [workflowHistory, setWorkflowHistory] = React.useState<
-    IWorkflowHistory[]
-  >([]);
-
+  const [approverDetails, setApproverDetails] = React.useState<IApproverDetails[]>([]);
+  const [workflowHistory, setWorkflowHistory] = React.useState<IWorkflowHistory[]>([]);
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
     PODescription: "",
@@ -431,14 +419,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // =====================================================
   // HELPERS
-  // =====================================================
-
-  const toggleSidebar = (): void => {
-    setIsSidebarOpen((prev) => !prev);
-  };
-
   const getRibbonClass = (status: string) => {
     switch (status) {
       case "approved":
@@ -477,17 +458,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           <div className="black-spinner"></div>
         </div>
       )}
-
-      {/* SIDEBAR */}
-
-      <div className={`edit-po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
-        <div className="menu-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
-        </div>
-      </div>
-
       {/* MAIN */}
-
       <div className="edit-po-main">
         {/* HEADER */}
 
@@ -878,7 +849,13 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
             <div className="bottom-btn-wrapper">
               <button
                 className="exit-btn"
-                onClick={() => history.push("/UserDashboard")}
+                onClick={() =>
+                  history.push(
+                    source === "approver"
+                      ? "/ApproverDashboard"
+                      : "/UserDashboard",
+                  )
+                }
               >
                 Exit
               </button>

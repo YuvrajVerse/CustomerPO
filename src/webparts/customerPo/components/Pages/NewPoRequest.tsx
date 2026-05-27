@@ -29,21 +29,12 @@ interface IApproverDetails {
 const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
   const spcrudops = SPCRUDOPS();
-
   const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
-
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
-
   const requestIDOps = React.useMemo(() => CustomerPORequestIDMasterOps(), []);
-
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
-
   const [isLoading, setIsLoading] = React.useState(false);
-
   const [isSaving, setIsSaving] = React.useState(false);
-
   const currentDate = new Date().toISOString().split("T")[0];
-
   const [employeeData, setEmployeeData] = React.useState({
     EmployeeCode: "",
     EmployeeName: "",
@@ -133,14 +124,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       setIsLoading(false);
     }
   };
-
-  // ─────────────────────────────────────────────
-  // TOGGLE SIDEBAR
-  // ─────────────────────────────────────────────
-  const toggleSidebar = (): void => {
-    setIsSidebarOpen((prev) => !prev);
-  };
-
   // ─────────────────────────────────────────────
   // HANDLE INPUT CHANGE
   // ─────────────────────────────────────────────
@@ -473,13 +456,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="po-wrapper">
-      {/* SIDEBAR */}
-      <div className={`po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
-        <div className="menu-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
-        </div>
-      </div>
-
       {/* MAIN */}
       <div className="po-main">
         {/* HEADER */}

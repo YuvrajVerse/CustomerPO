@@ -1,5 +1,5 @@
 import * as React from "react";
-import { faBars, faPlus, faTimes } from "@fortawesome/free-solid-svg-icons";
+import { faPlus, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHistory, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
@@ -70,12 +70,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
   const employeeMasterOps = React.useMemo(() => EmployeeMasterOps(), []);
   const vendorMasterOps = React.useMemo(() => VendorMasterOps(), []);
-
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
   const [vendorList, setVendorList] = React.useState<IVendorMasterItem[]>([]);
-
   const [attachments, setAttachments] = React.useState<any[]>([]);
   const [selectedFiles, setSelectedFiles] = React.useState<File[]>([]);
   const [approvers, setApprovers] = React.useState<number[]>([]);
@@ -86,7 +83,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     IWorkflowHistory[]
   >([]);
   const [currentApproval, setCurrentApproval] = React.useState<string>("");
-
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
     PODescription: "",
@@ -382,10 +378,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  const toggleSidebar = (): void => {
-    setIsSidebarOpen((prev) => !prev);
-  };
-
   const handleExtraFieldChange = (
     e:
       | React.ChangeEvent<HTMLInputElement>
@@ -637,12 +629,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="edit-po-wrapper">
-      <div className={`edit-po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
-        <div className="menu-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
-        </div>
-      </div>
-
       <div className="edit-po-main">
         <div className="edit-po-header">
           <div className="header-left">

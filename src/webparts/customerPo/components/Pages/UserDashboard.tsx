@@ -158,9 +158,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
         </div>
 
         <div className="dashboard-body">
-          {/* <div className="dashboard-top">
+          <div className="dashboard-top">
             <h2 className="dashboard-title">User Dashboard</h2>
-          </div> */}
+          </div>
 
           <div className="dashboard-filter-card">
             <input

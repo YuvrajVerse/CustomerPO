@@ -10,30 +10,6 @@
 }
 
 // ─────────────────────────────────────────────────────────────
-// LEFT SIDEBAR
-// ─────────────────────────────────────────────────────────────
-
-.po-sidebar {
-  width: 220px;
-  background: #000000;
-  flex-shrink: 0;
-  transition: width 0.3s ease;
-
-  // Sidebar collapsed state
-  &.close {
-    width: 48px;
-  }
-
-  // Hamburger/Menu icon
-  .menu-icon {
-    padding: 16px;
-    color: #fff;
-    cursor: pointer;
-    font-size: 18px;
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
 // MAIN CONTENT AREA
 // ─────────────────────────────────────────────────────────────
 

@@ -1,6 +1,4 @@
 import * as React from "react";
-import { faBars } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHistory, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
@@ -56,7 +54,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
   const { id } = useParams<IRouteParams>();
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
   const spcrudops = SPCRUDOPS();
-  const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
   const [gridRows, setGridRows] = React.useState<IGridRow[]>([]);
@@ -260,8 +257,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  const toggleSidebar = (): void => setIsSidebarOpen((prev) => !prev);
-
   const buildWorkflowHistory = (action: string, remarks: string): string => {
     let existingHistory: any[] = [];
 
@@ -439,12 +434,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
           <div className="black-spinner"></div>
         </div>
       )}
-
-      <div className={`edit-po-sidebar ${isSidebarOpen ? "open" : "close"}`}>
-        <div className="menu-icon" onClick={toggleSidebar}>
-          <FontAwesomeIcon icon={faBars} />
-        </div>
-      </div>
 
       <div className="edit-po-main">
         <div className="edit-po-header">
