@@ -30,6 +30,19 @@ interface IGridRow {
   TotalAmount: string;
 }
 
+interface IWorkflowHistory {
+  CurrentApprover?: string;
+  ActionTaken?: string;
+  Comment?: string;
+  Date?: string;
+
+  ActionBy?: string;
+  Action?: string;
+  Remarks?: string;
+  ActionDate?: string;
+
+  CurrentStatus?: string;
+}
 interface IApproverDetails {
   Id: number;
   Name: string;
@@ -51,6 +64,9 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
   const [approverRemarks, setApproverRemarks] = React.useState("");
   const [approvalMatrix, setApprovalMatrix] = React.useState<
     IApproverDetails[]
+  >([]);
+  const [workflowHistory, setWorkflowHistory] = React.useState<
+    IWorkflowHistory[]
   >([]);
   const documentLibraryName = "CustomerPODocs";
   const getFolderName = (): string => `PO_${id}`;
@@ -79,9 +95,27 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         if (data.ItemDetails) {
           try {
             const parsedRows = JSON.parse(data.ItemDetails);
-            if (Array.isArray(parsedRows)) setGridRows(parsedRows);
+
+            if (Array.isArray(parsedRows)) {
+              setGridRows(parsedRows);
+            }
           } catch (error) {
             console.log("Item Parse Error", error);
+          }
+        }
+
+        // -------- Workflow History Parse --------
+        if (data.WorkflowHistory) {
+          try {
+            const parsedHistory = JSON.parse(data.WorkflowHistory);
+
+            if (Array.isArray(parsedHistory)) {
+              setWorkflowHistory(parsedHistory);
+            }
+          } catch (error) {
+            console.log("Workflow History Parse Error", error);
+
+            setWorkflowHistory([]);
           }
         }
 
@@ -165,7 +199,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         });
       }
 
-      // ✅ Always fetch live matrix users → guaranteed fresh SP user IDs
       const matrixData = await sp.getData(
         "CustomerPOApprovalMatrix",
         "Title,Role,Approver/Id,Approver/Title,Level/Level",
@@ -179,12 +212,10 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         (item: any, index: number) => {
           const name: string = item.Approver?.Title?.trim() ?? "";
           return {
-            // ✅ Fresh live ID from SP — never 0
             Id: item.Approver?.Id,
             Name: name,
             Role: item.Role,
             Level: baseApprovers.length + index + 1,
-            // ✅ Apply saved status if exists
             status: savedStatuses[name.toLowerCase()] ?? "",
           };
         },
@@ -192,7 +223,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
 
       const fullFlow = [...baseApprovers, ...matrixApprovers];
 
-      // If no saved statuses at all → first approver is Pending
       if (Object.keys(savedStatuses).length === 0 && fullFlow.length > 0) {
         fullFlow[0].status = "Pending";
       }
@@ -292,7 +322,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
     try {
       setIsLoading(true);
 
-      // ✅ Proper status type covers all possible values
       let updatedStatus:
         | "Approved"
         | "Rejected"
@@ -310,11 +339,9 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         updatedMatrixJson = JSON.stringify(updatedMatrix);
 
         if (isFinalApprover) {
-          // Last approver in chain → fully Approved
           updatedStatus = "Approved";
           currentApproverId = null;
         } else {
-          // More approvers remain → pass to next approver in ribbon
           updatedStatus = "Pending for Approval";
           currentApproverId = nextApproverId;
         }
@@ -338,7 +365,7 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       if (action === "Sent Back") {
         updatedStatus = "Sent Back";
         currentApproverId =
-        approvalMatrix.length > 0 ? approvalMatrix[0].Id : null;
+          approvalMatrix.length > 0 ? approvalMatrix[0].Id : null;
         updatedMatrixJson = "";
       }
 
@@ -441,15 +468,92 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
 
           {/* ── APPROVAL RIBBON ── */}
           <div className="approval-ribbon">
-            <div className="ribbon-step initiator">
-              {poData?.EmployeeName || "Requestor"}
-            </div>
+            {/* Initiator */}
+            {(() => {
+              const isSentBack = workflowHistory.some(
+                (x: any) =>
+                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              );
 
-            {approvalMatrix.map((approver, index) => (
-              <div key={index} className={getRibbonStepClass(approver.status)}>
-                {approver.Name}
-              </div>
-            ))}
+              const hasAnyHistory = workflowHistory.length > 0;
+
+              let initiatorClass = "pending";
+
+              if (isSentBack) {
+                initiatorClass = "current";
+              } else if (hasAnyHistory) {
+                initiatorClass = "approved";
+              } else {
+                initiatorClass = "current";
+              }
+
+              return (
+                <div className={`ribbon-step ${initiatorClass}`}>
+                  {poData?.EmployeeName || "Initiator"}
+                </div>
+              );
+            })()}
+
+            {/* Approvers */}
+            {approvalMatrix.map((approver, index) => {
+              const isSentBack = workflowHistory.some(
+                (x: any) =>
+                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              );
+
+              // Sent back → reset approvers to pending
+              if (isSentBack) {
+                return (
+                  <div key={index} className="ribbon-step pending">
+                    <div>{approver.Name}</div>
+
+                    <small>{approver.Role}</small>
+                  </div>
+                );
+              }
+
+              const approverHistory = workflowHistory.find(
+                (x: any) =>
+                  (x.ActionBy || x.CurrentApprover || "")
+                    .toLowerCase()
+                    .trim() === approver.Name.toLowerCase().trim(),
+              );
+
+              let ribbonClass = "pending";
+
+              // Rejected
+              if (
+                approverHistory?.Action === "Rejected" ||
+                approverHistory?.ActionTaken === "Rejected"
+              ) {
+                ribbonClass = "rejected";
+              }
+
+              // Approved
+              else if (
+                approverHistory?.Action === "Approved" ||
+                approverHistory?.ActionTaken === "Approved"
+              ) {
+                ribbonClass = "approved";
+              }
+
+              // Current approver
+              else if (
+                poData?.CurrentApprover &&
+                poData.CurrentApprover.toLowerCase().trim() ===
+                  approver.Name.toLowerCase().trim()
+              ) {
+                ribbonClass = "current";
+              }
+
+              return (
+                <div key={index} className={`ribbon-step ${ribbonClass}`}>
+                  <div>{approver.Name}</div>
+
+                  <small>{approver.Role}</small>
+                </div>
+              );
+            })}
           </div>
 
           {/* ── REQUESTOR INFORMATION ── */}
@@ -625,6 +729,55 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                   onChange={(e) => setApproverRemarks(e.target.value)}
                   placeholder="Enter Approver Remarks"
                 />
+              </div>
+            </div>
+
+            {/* Workflow History */}
+
+            <div className="workflow-history-container">
+              <div className="workflow-heading">Workflow History</div>
+
+              <div className="workflow-table-wrapper">
+                <table className="workflow-table">
+                  <thead>
+                    <tr>
+                      <th>Action By</th>
+                      <th>Action Taken</th>
+                      <th>Date</th>
+                      <th>Comment</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {workflowHistory.length > 0 ? (
+                      workflowHistory.map((item: any, index: number) => (
+                        <tr key={index}>
+                          <td>
+                            {item.CurrentApprover || item.ActionBy || "-"}
+                          </td>
+
+                          <td>{item.ActionTaken || item.Action || "-"}</td>
+
+                          <td>
+                            {item.Date || item.ActionDate
+                              ? new Date(
+                                  item.Date || item.ActionDate,
+                                ).toLocaleString("en-GB")
+                              : "-"}
+                          </td>
+
+                          <td>{item.Comment || item.Remarks || "-"}</td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={4} className="no-history">
+                          No Workflow History Available
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
               </div>
             </div>
 
