@@ -230,7 +230,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                           <button
                             className="action-btn view-btn"
                             onClick={() =>
-                              history.push(`/ViewPoRequest/${item.Id}`)
+                              history.push(
+                                `/ViewPoRequest/${item.Id}?source=user`,
+                              )
                             }
                           >
                             <FontAwesomeIcon icon={faEye} />
