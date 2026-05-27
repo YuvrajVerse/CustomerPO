@@ -3,18 +3,13 @@ import { faBars } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useHistory, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
-
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
-
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-
 import CustomerPOOps, {
   ICustomerPOItem,
 } from "../../services/BAL/CustomerPOMaster";
-
 import SPCRUDOPS from "../../services/DAL/spcrudops";
-
 import "../Pages/CSS/ApprovalForm.scss";
 
 interface IRouteParams {
@@ -46,28 +41,21 @@ interface IApproverDetails {
 const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
   const history = useHistory();
   const { id } = useParams<IRouteParams>();
-
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
   const spcrudops = SPCRUDOPS();
-
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
   const [isLoading, setIsLoading] = React.useState(false);
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
   const [gridRows, setGridRows] = React.useState<IGridRow[]>([]);
   const [attachments, setAttachments] = React.useState<any[]>([]);
   const [approverRemarks, setApproverRemarks] = React.useState("");
-
   const [approvalMatrix, setApprovalMatrix] = React.useState<
     IApproverDetails[]
   >([]);
-
   const documentLibraryName = "CustomerPODocs";
-
   const getFolderName = (): string => `PO_${id}`;
-
   const getFolderServerRelativeUrl = (): string =>
     `${props.currentSPContext.pageContext.web.serverRelativeUrl}/${documentLibraryName}/${getFolderName()}`;
-
   React.useEffect(() => {
     if (id) {
       getPOData();
@@ -112,17 +100,14 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
   };
 
   // ── Build Ribbon ──────────────────────────────────────────────
-  // Always re-fetch live matrix IDs so CurrentApproverId is never 0/null
   const buildRibbonFromPOData = async (
     data: ICustomerPOItem,
   ): Promise<void> => {
-    // Parse saved matrix for statuses only (don't trust saved IDs)
     let savedStatuses: Record<string, string> = {};
     if (data.ApprovalMatrix) {
       try {
         const parsed: IApproverDetails[] = JSON.parse(data.ApprovalMatrix);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // ✅ Store statuses keyed by Name — we'll apply them after live fetch
           parsed.forEach((a) => {
             savedStatuses[a.Name?.trim().toLowerCase()] = a.status;
           });
@@ -136,49 +121,49 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       const sp = await spcrudops;
       const baseApprovers: IApproverDetails[] = [];
 
-// ── RM ─────────────────────────────
-if (data.RM) {
-  const rmName = data.RM.trim();
+      // ── RM ─────────────────────────────
+      if (data.RM) {
+        const rmName = data.RM.trim();
 
-  const rmData = await sp.getData(
-    "EmployeeMaster",
-    "ReportingManager/Id,ReportingManager/Title",
-    "ReportingManager",
-    `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
-    { column: "Id", isAscending: true },
-    props,
-  );
+        const rmData = await sp.getData(
+          "EmployeeMaster",
+          "ReportingManager/Id,ReportingManager/Title",
+          "ReportingManager",
+          `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
+          { column: "Id", isAscending: true },
+          props,
+        );
 
-  baseApprovers.push({
-    Id: rmData?.[0]?.ReportingManager?.Id || 0,
-    Name: rmName,
-    Role: "RM",
-    Level: 1,
-    status: savedStatuses[rmName.toLowerCase()] ?? "Pending",
-  });
-}
+        baseApprovers.push({
+          Id: rmData?.[0]?.ReportingManager?.Id || 0,
+          Name: rmName,
+          Role: "RM",
+          Level: 1,
+          status: savedStatuses[rmName.toLowerCase()] ?? "Pending",
+        });
+      }
 
-// ── HOD ────────────────────────────
-if (data.HOD) {
-  const hodName = data.HOD.trim();
+      // ── HOD ────────────────────────────
+      if (data.HOD) {
+        const hodName = data.HOD.trim();
 
-  const hodData = await sp.getData(
-    "EmployeeMaster",
-    "HOD/Id,HOD/Title",
-    "HOD",
-    `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
-    { column: "Id", isAscending: true },
-    props,
-  );
+        const hodData = await sp.getData(
+          "EmployeeMaster",
+          "HOD/Id,HOD/Title",
+          "HOD",
+          `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
+          { column: "Id", isAscending: true },
+          props,
+        );
 
-  baseApprovers.push({
-    Id: hodData?.[0]?.HOD?.Id || 0,
-    Name: hodName,
-    Role: "HOD",
-    Level: 2,
-    status: savedStatuses[hodName.toLowerCase()] ?? "",
-  });
-}
+        baseApprovers.push({
+          Id: hodData?.[0]?.HOD?.Id || 0,
+          Name: hodName,
+          Role: "HOD",
+          Level: 2,
+          status: savedStatuses[hodName.toLowerCase()] ?? "",
+        });
+      }
 
       // ✅ Always fetch live matrix users → guaranteed fresh SP user IDs
       const matrixData = await sp.getData(
@@ -292,8 +277,6 @@ if (data.HOD) {
 
     if (!isFinalApprover && approvalMatrix[nextIdx]) {
       updatedMatrix[nextIdx] = { ...updatedMatrix[nextIdx], status: "Pending" };
-
-      // ✅ Only pass a valid SP user ID (> 0); never pass 0 or null for matrix users
       const rawId = approvalMatrix[nextIdx].Id;
       const nextApproverId = rawId && rawId > 0 ? rawId : null;
 
@@ -313,7 +296,7 @@ if (data.HOD) {
       let updatedStatus:
         | "Approved"
         | "Rejected"
-        | "Update PO Information"
+        | "Sent Back"
         | "Pending for Approval" = "Pending for Approval";
 
       let currentApproverId: number | null = null;
@@ -353,14 +336,9 @@ if (data.HOD) {
 
       // ── SENT BACK ────────────────────────────────────────────
       if (action === "Sent Back") {
-        // ✅ Status → "Update PO Information" (user sees edit button on dashboard)
-        updatedStatus = "Update PO Information";
-
-        // ✅ CurrentApprover → null (NOT saved as RM or anyone)
-        currentApproverId = null;
-
-        // ✅ ApprovalMatrix → RESET to "" so on re-submit it rebuilds fresh:
-        //    RM → HOD → Matrix Users (approval chain starts from scratch)
+        updatedStatus = "Sent Back";
+        currentApproverId =
+        approvalMatrix.length > 0 ? approvalMatrix[0].Id : null;
         updatedMatrixJson = "";
       }
 
