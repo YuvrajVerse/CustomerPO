@@ -238,18 +238,18 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                         </td>
 
                         <td>
-                          {item.Status !== "Pending for Approval" && (
-                            <button
-                              className="action-btn edit-btn"
-                              onClick={() =>
-                                history.push(`/EditPoRequest/${item.Id}`)
-                              }
-                            >
-                              <FontAwesomeIcon icon={faPenToSquare} />
-                            </button>
-                          )}
+                          {item.Status !== "Pending for Approval" &&
+                            item.Status !== "Rejected" && (
+                              <button
+                                className="action-btn edit-btn"
+                                onClick={() =>
+                                  history.push(`/EditPoRequest/${item.Id}`)
+                                }
+                              >
+                                <FontAwesomeIcon icon={faPenToSquare} />
+                              </button>
+                            )}
                         </td>
-
                         <td>{item.CustomerPORequestID}</td>
                         <td>{formatDate(item.RequestDate)}</td>
                         <td>{item.VendorCode}</td>

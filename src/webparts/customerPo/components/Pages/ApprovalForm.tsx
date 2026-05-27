@@ -136,28 +136,49 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       const sp = await spcrudops;
       const baseApprovers: IApproverDetails[] = [];
 
-      if (data.RM) {
-        const rmName = data.RM.trim();
-        baseApprovers.push({
-          Id: 0, // RM is display name only; no SP user lookup needed
-          Name: rmName,
-          Role: "RM",
-          Level: 1,
-          // ✅ Apply saved status if exists, else default
-          status: savedStatuses[rmName.toLowerCase()] ?? "Pending",
-        });
-      }
+// ── RM ─────────────────────────────
+if (data.RM) {
+  const rmName = data.RM.trim();
 
-      if (data.HOD) {
-        const hodName = data.HOD.trim();
-        baseApprovers.push({
-          Id: 0, // HOD is display name only
-          Name: hodName,
-          Role: "HOD",
-          Level: 2,
-          status: savedStatuses[hodName.toLowerCase()] ?? "",
-        });
-      }
+  const rmData = await sp.getData(
+    "EmployeeMaster",
+    "ReportingManager/Id,ReportingManager/Title",
+    "ReportingManager",
+    `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
+    { column: "Id", isAscending: true },
+    props,
+  );
+
+  baseApprovers.push({
+    Id: rmData?.[0]?.ReportingManager?.Id || 0,
+    Name: rmName,
+    Role: "RM",
+    Level: 1,
+    status: savedStatuses[rmName.toLowerCase()] ?? "Pending",
+  });
+}
+
+// ── HOD ────────────────────────────
+if (data.HOD) {
+  const hodName = data.HOD.trim();
+
+  const hodData = await sp.getData(
+    "EmployeeMaster",
+    "HOD/Id,HOD/Title",
+    "HOD",
+    `Employee/Title eq '${data.EmployeeName?.replace(/'/g, "''")}'`,
+    { column: "Id", isAscending: true },
+    props,
+  );
+
+  baseApprovers.push({
+    Id: hodData?.[0]?.HOD?.Id || 0,
+    Name: hodName,
+    Role: "HOD",
+    Level: 2,
+    status: savedStatuses[hodName.toLowerCase()] ?? "",
+  });
+}
 
       // ✅ Always fetch live matrix users → guaranteed fresh SP user IDs
       const matrixData = await sp.getData(
