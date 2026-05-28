@@ -63,8 +63,12 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const [poData, setPoData] = React.useState<ICustomerPOItem | null>(null);
   const [attachments, setAttachments] = React.useState<any[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
-  const [approverDetails, setApproverDetails] = React.useState<IApproverDetails[]>([]);
-  const [workflowHistory, setWorkflowHistory] = React.useState<IWorkflowHistory[]>([]);
+  const [approverDetails, setApproverDetails] = React.useState<
+    IApproverDetails[]
+  >([]);
+  const [workflowHistory, setWorkflowHistory] = React.useState<
+    IWorkflowHistory[]
+  >([]);
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
     PODescription: "",
@@ -515,12 +519,32 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
             {/* Approvers code */}
             {approverDetails.map((approver, index) => {
+              const norm = (s: string) => (s || "").toLowerCase().trim();
+
               const isSentBack = workflowHistory.some(
                 (x: any) =>
-                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+                  norm(x.Action) === "sent back" ||
+                  norm(x.ActionTaken) === "sent back",
               );
 
-              // If sent back → everyone gray except initiator
+              const approvedCount = workflowHistory.filter(
+                (x: any) =>
+                  norm(x.Action) === "approved" ||
+                  norm(x.ActionTaken) === "approved",
+              ).length;
+
+              const isFullyApproved =
+                approvedCount >= approverDetails.length &&
+                approverDetails.length > 0;
+
+              if (isFullyApproved) {
+                return (
+                  <div key={index} className="ribbon-step approved">
+                    <div>{approver.Name}</div>
+                  </div>
+                );
+              }
+
               if (isSentBack) {
                 return (
                   <div key={index} className="ribbon-step pending">
@@ -529,32 +553,19 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 );
               }
 
-              const approverHistory = workflowHistory.find(
-                (x: any) =>
-                  (x.ActionBy || x.CurrentApprover || "").toLowerCase() ===
-                  approver.Name.toLowerCase(),
-              );
-
               let ribbonClass = "pending";
 
-              if (
-                approverHistory?.Action === "Rejected" ||
-                approverHistory?.ActionTaken === "Rejected"
-              ) {
-                ribbonClass = "rejected";
-              } else if (
-                approverHistory?.Action === "Approved" ||
-                approverHistory?.ActionTaken === "Approved"
-              ) {
-                ribbonClass = "approved"; // green
-              } else if (
-                poData?.CurrentApprover &&
-                poData.CurrentApprover.toLowerCase() ===
-                  approver.Name.toLowerCase()
-              ) {
-                ribbonClass = "current"; // yellow/orange — pending with this approver
+              if (index < approvedCount) {
+                ribbonClass = "approved";
+              } else if (index === approvedCount) {
+                const lastAction = norm(
+                  workflowHistory[workflowHistory.length - 1]?.Action ||
+                    workflowHistory[workflowHistory.length - 1]?.ActionTaken ||
+                    "",
+                );
+                ribbonClass =
+                  lastAction === "rejected" ? "rejected" : "current";
               }
-              // else remains "pending" → gray
 
               return (
                 <div key={index} className={`ribbon-step ${ribbonClass}`}>
