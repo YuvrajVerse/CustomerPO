@@ -248,11 +248,45 @@
 // ─────────────────────────────────────────────────────────────
 // REQUESTOR DETAILS GRID
 // ─────────────────────────────────────────────────────────────
+.form-container {
+  background: #ffffff;
 
-.requestor-grid {
+  border-radius: 8px;
+
+  padding: 20px 24px;
+
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+// ─────────────────────────────────────────────────────────────
+// SECTION HEADING
+// ─────────────────────────────────────────────────────────────
+
+.section-heading {
+  font-size: 15px;
+  font-weight: 600;
+
+  color: #ffffff;
+  background: #000000;
+
+  padding: 10px 14px;
+
+  border-radius: 4px;
+
+  margin-bottom: 22px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// MAIN GRID
+// ─────────────────────────────────────────────────────────────
+
+.info-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 14px 20px;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  column-gap: 40px;
+  row-gap: 18px;
 
   @media (max-width: 1024px) {
     grid-template-columns: repeat(2, 1fr);
@@ -262,6 +296,91 @@
     grid-template-columns: 1fr;
   }
 }
+
+// ─────────────────────────────────────────────────────────────
+// INFO FIELD
+// ─────────────────────────────────────────────────────────────
+
+.info-field {
+  display: flex;
+  align-items: center;
+
+  min-height: 24px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// LABEL + VALUE ROW
+// ─────────────────────────────────────────────────────────────
+
+.info-row {
+  display: grid;
+
+  grid-template-columns: 135px 8px 1fr;
+
+  align-items: center;
+
+  width: 100%;
+
+  gap: 2px;
+}
+
+// ─────────────────────────────────────────────────────────────
+// LABEL
+// ─────────────────────────────────────────────────────────────
+
+.label {
+  font-size: 14px;
+  font-weight: 600;
+
+  color: #111827;
+
+  white-space: nowrap;
+}
+
+// ─────────────────────────────────────────────────────────────
+// COLON
+// ─────────────────────────────────────────────────────────────
+
+.colon {
+  font-size: 14px;
+  font-weight: 600;
+
+  color: #111827;
+
+  text-align: center;
+}
+
+// ─────────────────────────────────────────────────────────────
+// VALUE
+// ─────────────────────────────────────────────────────────────
+
+.value {
+  font-size: 14px;
+  font-weight: 400;
+
+  color: #4b5563;
+
+  word-break: break-word;
+}
+
+.triple-row {
+  grid-column: 1 / -1;
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 40px;
+
+  margin-top: 2px;
+
+  @media (max-width: 1024px) {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+}
+
+//End 
 
 // ─────────────────────────────────────────────────────────────
 // BASIC PO DETAILS GRID

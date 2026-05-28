@@ -454,16 +454,22 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // ─────────────────────────────────────────────
   // READ ONLY FIELD
   // ─────────────────────────────────────────────
-  const ReadOnlyField: React.FC<{
-    label: string;
-    value: string;
-  }> = ({ label, value }) => (
-    <div className="requestor-field">
-      <label>{label}</label>
+const InfoField: React.FC<{
+  label: string;
+  value: string;
+}> = ({ label, value }) => (
+  <div className="info-field">
+    <div className="info-row">
+      <span className="label">{label}</span>
 
-      <input type="text" value={isLoading ? "Loading..." : value} disabled />
+      <span className="colon">:</span>
+
+      <span className="value">
+        {isLoading ? "Loading..." : value || "-"}
+      </span>
     </div>
-  );
+  </div>
+);
 
   return (
     <section className="po-wrapper">
@@ -505,58 +511,76 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           </div>
           {/* REQUESTOR INFORMATION */}
           <div className="form-container">
-            <div className="section-heading">Requestor Information</div>
+  <div className="section-heading">
+    Requestor Information
+  </div>
 
-            <div className="requestor-grid">
-              <ReadOnlyField
-                label="Employee Code"
-                value={employeeData.EmployeeCode}
-              />
+  <div className="info-grid">
+    <InfoField
+      label="Employee Code"
+      value={employeeData.EmployeeCode}
+    />
 
-              <ReadOnlyField
-                label="Employee Name"
-                value={employeeData.EmployeeName}
-              />
+    <InfoField
+      label="Employee Name"
+      value={employeeData.EmployeeName}
+    />
 
-              <ReadOnlyField
-                label="Department"
-                value={employeeData.Department}
-              />
+    <InfoField
+      label="Department"
+      value={employeeData.Department}
+    />
 
-              <ReadOnlyField
-                label="Employee Status"
-                value={employeeData.EmployeeStatus}
-              />
+    <InfoField
+      label="Employee Status"
+      value={employeeData.EmployeeStatus}
+    />
 
-              <ReadOnlyField label="Division" value={employeeData.Division} />
+    <InfoField
+      label="Division"
+      value={employeeData.Division}
+    />
 
-              <ReadOnlyField label="Location" value={employeeData.Location} />
+    <InfoField
+      label="Location"
+      value={employeeData.Location}
+    />
 
-              <ReadOnlyField
-                label="Contact No."
-                value={employeeData.ContactNo}
-              />
+    {/* CONTACT + EMAIL + REQUEST DATE */}
+    <div className="triple-row">
+      <InfoField
+        label="Contact No."
+        value={employeeData.ContactNo}
+      />
 
-              <ReadOnlyField
-                label="Request Date"
-                value={employeeData.RequestDate}
-              />
+      <InfoField
+        label="Email"
+        value={employeeData.EmployeeEmail}
+      />
 
-              <div className="requestor-field col-span-2">
-                <label>Email</label>
+      <InfoField
+        label="Request Date"
+        value={employeeData.RequestDate}
+      />
+    </div>
 
-                <input
-                  type="text"
-                  value={isLoading ? "Loading..." : employeeData.EmployeeEmail}
-                  disabled
-                />
-              </div>
+    {/* RM + HOD */}
+    <div className="triple-row">
+      <InfoField
+        label="RM"
+        value={employeeData.ReportingManager}
+      />
 
-              <ReadOnlyField label="RM" value={employeeData.ReportingManager} />
+      <InfoField
+        label="HOD"
+        value={employeeData.HOD}
+      />
 
-              <ReadOnlyField label="HOD" value={employeeData.HOD} />
-            </div>
-          </div>
+      {/* Empty column for alignment */}
+      <div></div>
+    </div>
+  </div>
+</div>
 
           {/* BASIC PO DETAILS */}
           <div className="form-container second-form">
