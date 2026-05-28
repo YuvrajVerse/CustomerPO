@@ -271,6 +271,17 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // SAVE AS DRAFT
   // ─────────────────────────────────────────────
   const handleSaveAsDraft = async (): Promise<void> => {
+    const { PONumber, CustomerName, PODate, POAmount } = poDetails;
+    if (!PONumber || !CustomerName || !PODate || !POAmount) {
+      Swal.fire({
+        title: "Validation",
+        text: "Please fill all required fields.",
+        icon: "warning",
+      });
+
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -285,7 +296,7 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
       Swal.fire({
         title: "Draft Saved",
-        text: `Draft saved successfully. ` + `Request ID: ${requestID}`,
+        text: `Draft saved successfully. Request ID: ${requestID}`,
         icon: "success",
       }).then(() => {
         history.push("/UserDashboard");
@@ -335,7 +346,7 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
     if (!PONumber || !CustomerName || !PODate || !POAmount) {
       Swal.fire({
-        title: "Validation Error",
+        title: "Validation",
         text: "Please fill all required fields.",
         icon: "warning",
       });
