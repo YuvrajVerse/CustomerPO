@@ -548,7 +548,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       VendorState: extraFields.VendorState,
       VendorAddress: extraFields.VendorAddress,
       PaymentTerms: extraFields.PaymentTerms,
-      SupplyByDate: extraFields.SupplyByDate,
+      SupplyByDate: extraFields.SupplyByDate || null,
       RequesterRemarks: extraFields.RequesterRemarks,
 
       Status: status,

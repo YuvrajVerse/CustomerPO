@@ -629,13 +629,13 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
           {/* BUTTONS */}
           <div className="bottom-btn-wrapper">
-            <button
+            {/* <button
               className="draft-btn"
               onClick={handleSaveAsDraft}
               disabled={isSaving}
             >
               {isSaving ? "Saving..." : "Save as Draft"}
-            </button>
+            </button> */}
 
             <button
               className="submit-btn-new"
