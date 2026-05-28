@@ -768,7 +768,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <InfoField label="Location" value={poData?.Location || ""} />
 
-              {/* CONTACT + EMAIL + REQUEST DATE */}
               <div className="triple-row">
                 <InfoField
                   label="Contact No."
@@ -783,13 +782,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              {/* RM + HOD */}
               <div className="triple-row">
                 <InfoField label="RM" value={poData?.RM || ""} />
 
                 <InfoField label="HOD" value={poData?.HOD || ""} />
 
-                {/* Empty Column For Proper Alignment */}
                 <div></div>
               </div>
             </div>

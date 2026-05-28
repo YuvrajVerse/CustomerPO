@@ -8,11 +8,9 @@ import type { ICustomerPoProps } from "../ICustomerPoProps";
 import CustomerPOOps, {
   ICustomerPOItem,
 } from "../../services/BAL/CustomerPOMaster";
-
 import SPCRUDOPS from "../../services/DAL/spcrudops";
 import EmployeeMasterOps from "../../services/BAL/EmployeeMaster";
-
-import "../Pages/CSS/EditPoRequest.scss";
+import "../Pages/CSS/ViewPoRequest.scss";
 
 interface IRouteParams {
   id: string;
@@ -37,7 +35,6 @@ interface IWorkflowHistory {
   ActionTaken?: string;
   Comment?: string;
   Date?: string;
-
   ActionBy?: string;
   Action?: string;
   Remarks?: string;
@@ -80,7 +77,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     SupplyByDate: "",
     RequesterRemarks: "",
   });
-
   const [gridRows, setGridRows] = React.useState<IGridRow[]>([]);
 
   const documentLibraryName = "CustomerPODocs";
@@ -100,89 +96,55 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   }, [id]);
 
-  // =====================================================
-  // BUILD APPROVAL FLOW
-  // =====================================================
-
   const buildApprovalFlow = async (
     employeeData: any,
     workflowData: IWorkflowHistory[] = [],
   ) => {
     try {
       const sp = await SPCRUDOPS();
-
       const baseApprovers: IApproverDetails[] = [];
-
-      // RM
 
       if (employeeData.ReportingManagerId || employeeData.RMId) {
         baseApprovers.push({
           Id: employeeData.ReportingManagerId || employeeData.RMId,
-
           Name: employeeData.ReportingManager || employeeData.RM || "",
-
           Role: "RM",
-
           Level: 1,
-
           status: "pending",
         });
       }
-
-      // HOD
 
       if (employeeData.HODId) {
         baseApprovers.push({
           Id: employeeData.HODId,
-
           Name: employeeData.HOD || "",
-
           Role: "HOD",
-
           Level: 2,
-
           status: "pending",
         });
       }
 
-      // MATRIX APPROVERS
-
       const matrixData = await sp.getData(
         "CustomerPOApprovalMatrix",
-
         "Title,Role,Approver/Id,Approver/Title,Level/Level",
-
         "Approver,Level",
-
         `Status eq 'Active'`,
-
         { column: "Level", isAscending: true },
-
         props,
       );
 
       const matrixApprovers = matrixData.map((item: any, index: number) => ({
         Id: item.Approver?.Id,
-
         Name: item.Approver?.Title,
-
         Role: item.Role,
-
         Level: baseApprovers.length + index + 1,
-
         status: "pending",
       }));
 
       const fullFlow = [...baseApprovers, ...matrixApprovers];
 
-      // =====================================================
-      // STATUS COLORS
-      // =====================================================
-
       fullFlow.forEach((approver) => {
         approver.status = "pending";
-
-        // APPROVED
 
         const approvedEntry = workflowData.find(
           (w: any) =>
@@ -190,8 +152,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               approver.Name.toLowerCase().trim() &&
             (w.Action || "").toLowerCase().trim() === "approved",
         );
-
-        // REJECTED / SENT BACK
 
         const rejectedEntry = workflowData.find(
           (w: any) =>
@@ -201,8 +161,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               (w.Action || "").toLowerCase().trim() === "sent back"),
         );
 
-        // CURRENT APPROVER
-
         const currentEntry = workflowData.find(
           (w: any) =>
             (w.CurrentApprover || "").toLowerCase().trim() ===
@@ -211,30 +169,17 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               "pending for approval",
         );
 
-        if (approvedEntry) {
-          approver.status = "approved";
-        }
-
-        if (rejectedEntry) {
-          approver.status = "rejected";
-        }
-
-        if (currentEntry) {
-          approver.status = "current";
-        }
+        if (approvedEntry) approver.status = "approved";
+        if (rejectedEntry) approver.status = "rejected";
+        if (currentEntry) approver.status = "current";
       });
 
       console.log("FINAL FLOW", fullFlow);
-
       setApproverDetails(fullFlow);
     } catch (error) {
       console.log("Approval Flow Error", error);
     }
   };
-
-  // =====================================================
-  // GET EMPLOYEE DETAILS
-  // =====================================================
 
   const getEmployeeDetails = async (
     workflowData: IWorkflowHistory[] = [],
@@ -249,21 +194,13 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       if (response.length > 0) {
         const emp = response[0];
 
-        // UPDATE PO DATA
-
         setPoData((prev: any) => ({
           ...prev,
-
           RM: emp.ReportingManager || "",
-
           HOD: emp.HOD || "",
-
           RMId: emp.ReportingManagerId || null,
-
           HODId: emp.HODId || null,
         }));
-
-        // BUILD FLOW
 
         await buildApprovalFlow(emp, workflowData);
       }
@@ -272,66 +209,36 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // =====================================================
-  // GET PO DATA
-  // =====================================================
-
   const getPOData = async (): Promise<void> => {
     setIsLoading(true);
 
     try {
       const response = await customerPOOps.getCustomerPOData(
         `Id eq ${id}`,
-        {
-          column: "Id",
-          isAscending: false,
-        },
+        { column: "Id", isAscending: false },
         props,
       );
 
       if (response.length > 0) {
         const data = response[0];
-
         console.log("FULL PO DATA", data);
-
         setPoData(data);
-
-        // =====================================================
-        // EXTRA FIELDS
-        // =====================================================
-
         setExtraFields({
           POCategory: data.POCategory || "",
-
           PODescription: data.PODescription || "",
-
           VendorCode: data.VendorCode || "",
-
           VendorName: data.VendorName || "",
-
           VendorState: data.VendorState || "",
-
           VendorAddress: data.VendorAddress || "",
-
           PaymentTerms: data.PaymentTerms || "",
-
-          SupplyByDate: data.SupplyByDate
-            ? data.SupplyByDate.split("T")[0]
-            : "",
-
+          SupplyByDate: data.SupplyByDate ? data.SupplyByDate.split("T")[0] : "",
           RequesterRemarks: data.RequesterRemarks || "",
         });
-
-        // =====================================================
-        // ITEM DETAILS
-        // =====================================================
 
         if (data.ItemDetails) {
           try {
             const parsedRows = JSON.parse(data.ItemDetails);
-
             console.log("GRID ROWS", parsedRows);
-
             if (Array.isArray(parsedRows)) {
               setGridRows(parsedRows);
             } else {
@@ -339,25 +246,17 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
             }
           } catch (error) {
             console.log("ItemDetails Parse Error", error);
-
             setGridRows([]);
           }
         } else {
           setGridRows([]);
         }
 
-        // =====================================================
-        // WORKFLOW HISTORY
-        // =====================================================
-
         let parsedWorkflow: IWorkflowHistory[] = [];
-
         if (data.WorkflowHistory) {
           try {
             parsedWorkflow = JSON.parse(data.WorkflowHistory);
-
             console.log("WORKFLOW HISTORY", parsedWorkflow);
-
             if (Array.isArray(parsedWorkflow)) {
               setWorkflowHistory(parsedWorkflow);
             } else {
@@ -365,16 +264,11 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
             }
           } catch (error) {
             console.log("Workflow Parse Error", error);
-
             setWorkflowHistory([]);
           }
         } else {
           setWorkflowHistory([]);
         }
-
-        // =====================================================
-        // GET RM/HOD + BUILD FLOW
-        // =====================================================
 
         await getEmployeeDetails(parsedWorkflow);
       }
@@ -385,22 +279,14 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // =====================================================
-  // ATTACHMENTS
-  // =====================================================
-
   const getAttachmentsFromLibrary = async (): Promise<void> => {
     try {
       const webUrl = props.currentSPContext.pageContext.web.absoluteUrl;
-
       const endpoint = `${webUrl}/_api/web/GetFolderByServerRelativeUrl('${getFolderServerRelativeUrl()}')/Files`;
 
       const response = await fetch(endpoint, {
         method: "GET",
-
-        headers: {
-          Accept: "application/json;odata=verbose",
-        },
+        headers: { Accept: "application/json;odata=verbose" },
       });
 
       const result = await response.json();
@@ -408,108 +294,74 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       if (result?.d?.results) {
         const files = result.d.results.map((file: any) => ({
           name: file.Name,
-
           url: `${webUrl}${file.ServerRelativeUrl}`,
         }));
-
         setAttachments(files);
       } else {
         setAttachments([]);
       }
     } catch (error) {
       console.log("Attachment Fetch Error", error);
-
       setAttachments([]);
     }
   };
 
-  // HELPERS
-  const getRibbonClass = (status: string) => {
-    switch (status) {
-      case "approved":
-        return "approved";
-
-      case "current":
-        return "current";
-
-      case "rejected":
-        return "rejected";
-
-      default:
-        return "pending";
-    }
-  };
-
-  const ReadOnlyField: React.FC<{
-    label: string;
-    value: string | number;
-  }> = ({ label, value }) => (
-    <div className="requestor-field">
-      <label>{label}</label>
-
-      <input type="text" value={value || ""} disabled />
+  const InfoField: React.FC<{ label: string; value: string | number }> = ({
+    label,
+    value,
+  }) => (
+    <div className="info-field">
+      <div className="info-row">
+        <span className="label">{label}</span>
+        <span className="colon">:</span>
+        <span className="value">{isLoading ? "Loading..." : value || "-"}</span>
+      </div>
     </div>
   );
 
-  // =====================================================
-  // JSX
-  // =====================================================
-
   return (
-    <section className="edit-po-wrapper">
+    <section className="view-po-wrapper">
       {isLoading && (
         <div className="black-loader-overlay">
           <div className="black-spinner"></div>
         </div>
       )}
-      {/* MAIN */}
-      <div className="edit-po-main">
-        {/* HEADER */}
 
-        <div className="edit-po-header">
+      <div className="view-po-main">
+        <div className="view-po-header">
           <div className="header-left">
             <div className="company-logo">
               <img src={sonaLogo} alt="Company Logo" />
             </div>
           </div>
-
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
-
             <div className="user-icon">
               <img src={userLogo} alt="User Logo" />
             </div>
           </div>
         </div>
 
-        {/* BODY */}
-
-        <div className="edit-po-body">
+        <div className="view-po-body">
           <div className="page-header">
             <h2 className="page-title">View PO Request</h2>
           </div>
 
-          {/* APPROVAL RIBBON */}
-
-          {/* APPROVAL RIBBON */}
           <div className="approval-ribbon">
-            {/* Initiator */}
             {(() => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
               const hasAnyHistory = workflowHistory.length > 0;
-
               let initiatorClass = "pending";
               if (isSentBack) {
-                initiatorClass = "current"; // yellow/orange — back at initiator
+                initiatorClass = "current";
               } else if (hasAnyHistory) {
-                initiatorClass = "approved"; // green — moved forward
+                initiatorClass = "approved";
               } else {
-                initiatorClass = "current"; // yellow — just submitted, at initiator
+                initiatorClass = "current";
               }
-
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -517,7 +369,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               );
             })()}
 
-            {/* Approvers code */}
             {approverDetails.map((approver, index) => {
               const norm = (s: string) => (s || "").toLowerCase().trim();
 
@@ -554,7 +405,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               }
 
               let ribbonClass = "pending";
-
               if (index < approvedCount) {
                 ribbonClass = "approved";
               } else if (index === approvedCount) {
@@ -575,153 +425,120 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
             })}
           </div>
 
-          {/* REQUESTOR INFO */}
-
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>
 
-            <div className="requestor-grid">
-              <ReadOnlyField
+            <div className="info-grid">
+              <InfoField
                 label="Employee Code"
                 value={poData?.EmployeeCode || ""}
               />
-
-              <ReadOnlyField
+              <InfoField
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
-
-              <ReadOnlyField
+              <InfoField
                 label="Department"
                 value={poData?.Department || ""}
               />
-
-              <ReadOnlyField
+              <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
               />
+              <InfoField label="Division" value={poData?.Division || ""} />
+              <InfoField label="Location" value={poData?.Location || ""} />
 
-              <ReadOnlyField label="Division" value={poData?.Division || ""} />
+              <div className="triple-row">
+                <InfoField
+                  label="Contact No"
+                  value={poData?.ContactNo || ""}
+                />
+                <InfoField label="Email" value={poData?.Email || ""} />
+                <InfoField
+                  label="Request Date"
+                  value={poData?.RequestDate || ""}
+                />
+              </div>
 
-              <ReadOnlyField label="Location" value={poData?.Location || ""} />
-
-              <ReadOnlyField
-                label="Contact No"
-                value={poData?.ContactNo || ""}
-              />
-
-              <ReadOnlyField
-                label="Request Date"
-                value={poData?.RequestDate || ""}
-              />
-
-              <ReadOnlyField label="Email" value={poData?.Email || ""} />
-
-              <ReadOnlyField label="RM" value={poData?.RM || ""} />
-
-              <ReadOnlyField label="HOD" value={poData?.HOD || ""} />
+              <div className="triple-row">
+                <InfoField label="RM" value={poData?.RM || ""} />
+                <InfoField label="HOD" value={poData?.HOD || ""} />
+                <div></div>
+              </div>
             </div>
           </div>
-
-          {/* PURCHASE DETAILS */}
 
           <div className="form-container">
             <div className="section-heading black-heading">
               Purchase Order Details Entry
             </div>
 
-            <div className="basic-po-grid">
-              <ReadOnlyField label="PO Number" value={poData?.PONumber || ""} />
-
-              <ReadOnlyField
+            <div className="basic-po-info-grid">
+              <InfoField label="PO Number" value={poData?.PONumber || ""} />
+              <InfoField
                 label="Customer Name"
                 value={poData?.CustomerName || ""}
               />
-
-              <div className="requestor-field">
-                <label>PO Date</label>
-
-                <input
-                  type="date"
-                  value={poData?.PODate ? poData.PODate.split("T")[0] : ""}
-                  disabled
-                />
-              </div>
-
-              <ReadOnlyField label="PO Amount" value={poData?.POAmount || ""} />
-
-              <div className="requestor-field">
-                <label>PO Category</label>
-
-                <input value={extraFields.POCategory} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>PO Description</label>
-
-                <input value={extraFields.PODescription} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Vendor Name</label>
-
-                <input value={extraFields.VendorName} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Vendor Code</label>
-
-                <input value={extraFields.VendorCode} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Vendor State</label>
-
-                <input value={extraFields.VendorState} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Vendor Address</label>
-
-                <input value={extraFields.VendorAddress} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Payment Terms</label>
-
-                <input value={extraFields.PaymentTerms} disabled />
-              </div>
-
-              <div className="requestor-field">
-                <label>Supply By Date</label>
-
-                <input type="date" value={extraFields.SupplyByDate} disabled />
-              </div>
-
-              <div className="requestor-field col-span-2">
-                <label>Attachments</label>
-
-                <div className="attachment-list">
-                  {attachments.length > 0 ? (
-                    attachments.map((file, index) => (
-                      <a
-                        key={index}
-                        href={file.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="attachment-link"
-                      >
-                        {file.name}
-                      </a>
-                    ))
-                  ) : (
-                    <span>No Attachments</span>
-                  )}
-                </div>
-              </div>
+              <InfoField
+                label="PO Date"
+                value={poData?.PODate ? poData.PODate.split("T")[0] : ""}
+              />
+              <InfoField label="PO Amount" value={poData?.POAmount || ""} />
+              <InfoField
+                label="PO Category"
+                value={extraFields.POCategory}
+              />
+              <InfoField
+                label="PO Description"
+                value={extraFields.PODescription}
+              />
+              <InfoField
+                label="Vendor Name"
+                value={extraFields.VendorName}
+              />
+              <InfoField
+                label="Vendor Code"
+                value={extraFields.VendorCode}
+              />
+              <InfoField
+                label="Vendor State"
+                value={extraFields.VendorState}
+              />
+              <InfoField
+                label="Vendor Address"
+                value={extraFields.VendorAddress}
+              />
+              <InfoField
+                label="Payment Terms"
+                value={extraFields.PaymentTerms}
+              />
+              <InfoField
+                label="Supply By Date"
+                value={extraFields.SupplyByDate}
+              />
             </div>
 
-            {/* ITEM TABLE */}
+            <div className="attachment-info-row">
+              <span className="label">Attachments</span>
+              <span className="colon">:</span>
+              <div className="attachment-list">
+                {attachments.length > 0 ? (
+                  attachments.map((file, index) => (
+                    <a
+                      key={index}
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="attachment-link"
+                    >
+                      {file.name}
+                    </a>
+                  ))
+                ) : (
+                  <span className="value">No Attachments</span>
+                )}
+              </div>
+            </div>
 
             <div className="table-wrapper">
               <table className="po-table">
@@ -739,50 +556,20 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                     <th>Total Amount</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {gridRows.length > 0 ? (
                     gridRows.map((row, index) => (
                       <tr key={index}>
-                        <td>
-                          <input value={row.ItemName || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.ItemCode || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.PlantUnit || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.DeliveryLocation || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.Quantity || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.Amount || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.ItemAmount || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={`${row.GST || ""}%`} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.GSTAmount || ""} disabled />
-                        </td>
-
-                        <td>
-                          <input value={row.TotalAmount || ""} disabled />
-                        </td>
+                        <td>{row.ItemName || "-"}</td>
+                        <td>{row.ItemCode || "-"}</td>
+                        <td>{row.PlantUnit || "-"}</td>
+                        <td>{row.DeliveryLocation || "-"}</td>
+                        <td>{row.Quantity || "-"}</td>
+                        <td>{row.Amount || "-"}</td>
+                        <td>{row.ItemAmount || "-"}</td>
+                        <td>{row.GST ? `${row.GST}%` : "-"}</td>
+                        <td>{row.GSTAmount || "-"}</td>
+                        <td>{row.TotalAmount || "-"}</td>
                       </tr>
                     ))
                   ) : (
@@ -796,21 +583,8 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               </table>
             </div>
 
-            {/* REMARKS */}
-
-            {/* <div className="remarks-section">
-              <div className="requestor-field remarks-field">
-                <label>Requester Remarks</label>
-
-                <textarea value={extraFields.RequesterRemarks} disabled />
-              </div>
-            </div> */}
-
-            {/* WORKFLOW HISTORY */}
-
             <div className="workflow-history-container">
               <div className="workflow-heading">Workflow History</div>
-
               <div className="workflow-table-wrapper">
                 <table className="workflow-table">
                   <thead>
@@ -821,7 +595,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                       <th>Comment</th>
                     </tr>
                   </thead>
-
                   <tbody>
                     {workflowHistory.length > 0 ? (
                       workflowHistory.map((item: any, index: number) => (
@@ -829,9 +602,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           <td>
                             {item.CurrentApprover || item.ActionBy || "-"}
                           </td>
-
                           <td>{item.ActionTaken || item.Action || "-"}</td>
-
                           <td>
                             {item.Date || item.ActionDate
                               ? new Date(
@@ -839,7 +610,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                                 ).toLocaleString("en-GB")
                               : "-"}
                           </td>
-
                           <td>{item.Comment || item.Remarks || "-"}</td>
                         </tr>
                       ))
@@ -854,8 +624,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 </table>
               </div>
             </div>
-
-            {/* BUTTON */}
 
             <div className="bottom-btn-wrapper">
               <button
