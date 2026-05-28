@@ -513,7 +513,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               );
             })()}
 
-            {/* Approvers */}
+            {/* Approvers code */}
             {approverDetails.map((approver, index) => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
