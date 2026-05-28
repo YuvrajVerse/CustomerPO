@@ -432,23 +432,14 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         };
 
         const quantity = parseFloat(updatedRow.Quantity || "0");
-
         const amount = parseFloat(updatedRow.Amount || "0");
-
         const itemAmount = quantity * amount;
-
         const gstPercent = parseFloat(updatedRow.GST || "0");
-
         const gstAmount = (itemAmount * gstPercent) / 100;
-
         const totalAmount = itemAmount + gstAmount;
-
         updatedRow.ItemAmount = itemAmount ? itemAmount.toFixed(2) : "";
-
         updatedRow.GSTAmount = gstAmount ? gstAmount.toFixed(2) : "";
-
         updatedRow.TotalAmount = totalAmount ? totalAmount.toFixed(2) : "";
-
         return updatedRow;
       }),
     );
@@ -545,8 +536,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
     return JSON.stringify(historyData);
   };
-
-  // ---------------- Updated Payload ----------------
 
   const getPayload = (status: string) => {
     const currentApprover = approvers.length > 0 ? approvers[0] : null;
@@ -685,7 +674,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
 
-              // Sent back → reset approvers to pending
               if (isSentBack) {
                 return (
                   <div key={index} className="ribbon-step pending">
