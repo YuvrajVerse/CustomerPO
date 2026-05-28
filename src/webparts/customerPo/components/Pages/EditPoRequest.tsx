@@ -616,6 +616,21 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     </div>
   );
 
+  const InfoField: React.FC<{
+    label: string;
+    value: string | number;
+  }> = ({ label, value }) => (
+    <div className="info-field">
+      <div className="info-row">
+        <span className="label">{label}</span>
+
+        <span className="colon">:</span>
+
+        <span className="value">{value || "-"}</span>
+      </div>
+    </div>
+  );
+
   return (
     <section className="edit-po-wrapper">
       <div className="edit-po-main">
@@ -727,50 +742,56 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               );
             })}
           </div>
-
+          {/* Requestor Information */}
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>
 
-            <div className="requestor-grid">
-              <ReadOnlyField
+            <div className="info-grid">
+              <InfoField
                 label="Employee Code"
                 value={poData?.EmployeeCode || ""}
               />
 
-              <ReadOnlyField
+              <InfoField
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
 
-              <ReadOnlyField
-                label="Department"
-                value={poData?.Department || ""}
-              />
+              <InfoField label="Department" value={poData?.Department || ""} />
 
-              <ReadOnlyField
+              <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
               />
 
-              <ReadOnlyField label="Division" value={poData?.Division || ""} />
+              <InfoField label="Division" value={poData?.Division || ""} />
 
-              <ReadOnlyField label="Location" value={poData?.Location || ""} />
+              <InfoField label="Location" value={poData?.Location || ""} />
 
-              <ReadOnlyField
-                label="Contact No"
-                value={poData?.ContactNo || ""}
-              />
+              {/* CONTACT + EMAIL + REQUEST DATE */}
+              <div className="triple-row">
+                <InfoField
+                  label="Contact No."
+                  value={poData?.ContactNo || ""}
+                />
 
-              <ReadOnlyField
-                label="Request Date"
-                value={poData?.RequestDate || ""}
-              />
+                <InfoField label="Email" value={poData?.Email || ""} />
 
-              <ReadOnlyField label="Email" value={poData?.Email || ""} />
+                <InfoField
+                  label="Request Date"
+                  value={poData?.RequestDate || ""}
+                />
+              </div>
 
-              <ReadOnlyField label="RM" value={poData?.RM || ""} />
+              {/* RM + HOD */}
+              <div className="triple-row">
+                <InfoField label="RM" value={poData?.RM || ""} />
 
-              <ReadOnlyField label="HOD" value={poData?.HOD || ""} />
+                <InfoField label="HOD" value={poData?.HOD || ""} />
+
+                {/* Empty Column For Proper Alignment */}
+                <div></div>
+              </div>
             </div>
           </div>
 
