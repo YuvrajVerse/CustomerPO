@@ -282,6 +282,16 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       return;
     }
 
+    if (Number(POAmount) <= 0) {
+      Swal.fire({
+        title: "Validation",
+        text: "PO Amount must be greater than zero.",
+        icon: "warning",
+      });
+
+      return;
+    }
+
     setIsSaving(true);
 
     try {
@@ -348,6 +358,16 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       Swal.fire({
         title: "Validation",
         text: "Please fill all required fields.",
+        icon: "warning",
+      });
+
+      return;
+    }
+
+    if (Number(POAmount) <= 0) {
+      Swal.fire({
+        title: "Validation",
+        text: "PO Amount must be greater than zero.",
         icon: "warning",
       });
 
@@ -454,22 +474,20 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
   // ─────────────────────────────────────────────
   // READ ONLY FIELD
   // ─────────────────────────────────────────────
-const InfoField: React.FC<{
-  label: string;
-  value: string;
-}> = ({ label, value }) => (
-  <div className="info-field">
-    <div className="info-row">
-      <span className="label">{label}</span>
+  const InfoField: React.FC<{
+    label: string;
+    value: string;
+  }> = ({ label, value }) => (
+    <div className="info-field">
+      <div className="info-row">
+        <span className="label">{label}</span>
 
-      <span className="colon">:</span>
+        <span className="colon">:</span>
 
-      <span className="value">
-        {isLoading ? "Loading..." : value || "-"}
-      </span>
+        <span className="value">{isLoading ? "Loading..." : value || "-"}</span>
+      </div>
     </div>
-  </div>
-);
+  );
 
   return (
     <section className="po-wrapper">
@@ -511,76 +529,53 @@ const InfoField: React.FC<{
           </div>
           {/* REQUESTOR INFORMATION */}
           <div className="form-container">
-  <div className="section-heading">
-    Requestor Information
-  </div>
+            <div className="section-heading">Requestor Information</div>
 
-  <div className="info-grid">
-    <InfoField
-      label="Employee Code"
-      value={employeeData.EmployeeCode}
-    />
+            <div className="info-grid">
+              <InfoField
+                label="Employee Code"
+                value={employeeData.EmployeeCode}
+              />
 
-    <InfoField
-      label="Employee Name"
-      value={employeeData.EmployeeName}
-    />
+              <InfoField
+                label="Employee Name"
+                value={employeeData.EmployeeName}
+              />
 
-    <InfoField
-      label="Department"
-      value={employeeData.Department}
-    />
+              <InfoField label="Department" value={employeeData.Department} />
 
-    <InfoField
-      label="Employee Status"
-      value={employeeData.EmployeeStatus}
-    />
+              <InfoField
+                label="Employee Status"
+                value={employeeData.EmployeeStatus}
+              />
 
-    <InfoField
-      label="Division"
-      value={employeeData.Division}
-    />
+              <InfoField label="Division" value={employeeData.Division} />
 
-    <InfoField
-      label="Location"
-      value={employeeData.Location}
-    />
+              <InfoField label="Location" value={employeeData.Location} />
 
-    {/* CONTACT + EMAIL + REQUEST DATE */}
-    <div className="triple-row">
-      <InfoField
-        label="Contact No."
-        value={employeeData.ContactNo}
-      />
+              {/* CONTACT + EMAIL + REQUEST DATE */}
+              <div className="triple-row">
+                <InfoField label="Contact No." value={employeeData.ContactNo} />
 
-      <InfoField
-        label="Email"
-        value={employeeData.EmployeeEmail}
-      />
+                <InfoField label="Email" value={employeeData.EmployeeEmail} />
 
-      <InfoField
-        label="Request Date"
-        value={employeeData.RequestDate}
-      />
-    </div>
+                <InfoField
+                  label="Request Date"
+                  value={employeeData.RequestDate}
+                />
+              </div>
 
-    {/* RM + HOD */}
-    <div className="triple-row">
-      <InfoField
-        label="RM"
-        value={employeeData.ReportingManager}
-      />
+              {/* RM + HOD */}
+              <div className="triple-row">
+                <InfoField label="RM" value={employeeData.ReportingManager} />
 
-      <InfoField
-        label="HOD"
-        value={employeeData.HOD}
-      />
+                <InfoField label="HOD" value={employeeData.HOD} />
 
-      {/* Empty column for alignment */}
-      <div></div>
-    </div>
-  </div>
-</div>
+                {/* Empty column for alignment */}
+                <div></div>
+              </div>
+            </div>
+          </div>
 
           {/* BASIC PO DETAILS */}
           <div className="form-container second-form">
