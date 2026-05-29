@@ -39,10 +39,8 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
 
   const [isLoading, setIsLoading] = React.useState(false);
 
-  // ✅ ACTIVE TAB
   const [activeTab, setActiveTab] = React.useState("Requester Dashboard");
 
-  // ✅ PAGINATION
   const [currentPage, setCurrentPage] = React.useState(1);
   const itemsPerPage = 5;
 
@@ -128,6 +126,27 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
+  const getPageNumbers = (): (number | string)[] => {
+    const delta = 2;
+    const pages: (number | string)[] = [];
+    const left = Math.max(2, currentPage - delta);
+    const right = Math.min(totalPages - 1, currentPage + delta);
+
+    pages.push(1);
+
+    if (left > 2) pages.push("...");
+
+    for (let i = left; i <= right; i++) {
+      pages.push(i);
+    }
+
+    if (right < totalPages - 1) pages.push("...");
+
+    if (totalPages > 1) pages.push(totalPages);
+
+    return pages;
+  };
+
   const formatDate = (date?: string | null): string => {
     if (!date) return "-";
 
@@ -161,8 +180,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           <div className="black-spinner"></div>
         </div>
       )}
-
-      {/* ================= SIDEBAR ================= */}
 
       <div className={`dashboard-sidebar ${isSidebarOpen ? "open" : "close"}`}>
         <div className="menu-icon" onClick={toggleSidebar}>
@@ -200,8 +217,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
           </div>
         )}
       </div>
-
-      {/* ================= MAIN ================= */}
 
       <div className="dashboard-main">
         <div className="dashboard-header">
@@ -361,17 +376,23 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                   Prev
                 </button>
 
-                {[...Array(totalPages)].map((_, i) => (
-                  <button
-                    key={i}
-                    className={`page-btn ${
-                      currentPage === i + 1 ? "active-page" : ""
-                    }`}
-                    onClick={() => changePage(i + 1)}
-                  >
-                    {i + 1}
-                  </button>
-                ))}
+                {getPageNumbers().map((page, i) =>
+                  page === "..." ? (
+                    <span key={`ellipsis-${i}`} className="page-ellipsis">
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={page}
+                      className={`page-btn ${
+                        currentPage === page ? "active-page" : ""
+                      }`}
+                      onClick={() => changePage(page as number)}
+                    >
+                      {page}
+                    </button>
+                  ),
+                )}
 
                 <button
                   className="page-btn"
