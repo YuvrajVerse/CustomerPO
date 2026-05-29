@@ -33,14 +33,13 @@ interface IWorkflowHistory {
   ActionTaken?: string;
   Comment?: string;
   Date?: string;
-
   ActionBy?: string;
   Action?: string;
   Remarks?: string;
   ActionDate?: string;
-
   CurrentStatus?: string;
 }
+
 interface IApproverDetails {
   Id: number;
   Name: string;
@@ -65,10 +64,12 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
   const [workflowHistory, setWorkflowHistory] = React.useState<
     IWorkflowHistory[]
   >([]);
+
   const documentLibraryName = "CustomerPODocs";
   const getFolderName = (): string => `PO_${id}`;
   const getFolderServerRelativeUrl = (): string =>
     `${props.currentSPContext.pageContext.web.serverRelativeUrl}/${documentLibraryName}/${getFolderName()}`;
+
   React.useEffect(() => {
     if (id) {
       getPOData();
@@ -92,7 +93,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         if (data.ItemDetails) {
           try {
             const parsedRows = JSON.parse(data.ItemDetails);
-
             if (Array.isArray(parsedRows)) {
               setGridRows(parsedRows);
             }
@@ -101,17 +101,14 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
           }
         }
 
-        // -------- Workflow History Parse --------
         if (data.WorkflowHistory) {
           try {
             const parsedHistory = JSON.parse(data.WorkflowHistory);
-
             if (Array.isArray(parsedHistory)) {
               setWorkflowHistory(parsedHistory);
             }
           } catch (error) {
             console.log("Workflow History Parse Error", error);
-
             setWorkflowHistory([]);
           }
         }
@@ -120,20 +117,13 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       }
     } catch (error) {
       console.log("Fetch Error", error);
-      Swal.fire({
-        title: "Error",
-        text: "Failed to fetch data",
-        icon: "error",
-      });
+      Swal.fire({ title: "Error", text: "Failed to fetch data", icon: "error" });
     } finally {
       setIsLoading(false);
     }
   };
 
-  // ── Build Ribbon ──────────────────────────────────────────────
-  const buildRibbonFromPOData = async (
-    data: ICustomerPOItem,
-  ): Promise<void> => {
+  const buildRibbonFromPOData = async (data: ICustomerPOItem): Promise<void> => {
     let savedStatuses: Record<string, string> = {};
     if (data.ApprovalMatrix) {
       try {
@@ -152,10 +142,8 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       const sp = await spcrudops;
       const baseApprovers: IApproverDetails[] = [];
 
-      // ── RM ─────────────────────────────
       if (data.RM) {
         const rmName = data.RM.trim();
-
         const rmData = await sp.getData(
           "EmployeeMaster",
           "ReportingManager/Id,ReportingManager/Title",
@@ -164,7 +152,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
           { column: "Id", isAscending: true },
           props,
         );
-
         baseApprovers.push({
           Id: rmData?.[0]?.ReportingManager?.Id || 0,
           Name: rmName,
@@ -174,10 +161,8 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         });
       }
 
-      // ── HOD ────────────────────────────
       if (data.HOD) {
         const hodName = data.HOD.trim();
-
         const hodData = await sp.getData(
           "EmployeeMaster",
           "HOD/Id,HOD/Title",
@@ -186,7 +171,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
           { column: "Id", isAscending: true },
           props,
         );
-
         baseApprovers.push({
           Id: hodData?.[0]?.HOD?.Id || 0,
           Name: hodName,
@@ -259,7 +243,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
 
   const buildWorkflowHistory = (action: string, remarks: string): string => {
     let existingHistory: any[] = [];
-
     try {
       existingHistory = poData?.WorkflowHistory
         ? JSON.parse(poData.WorkflowHistory)
@@ -267,14 +250,12 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
     } catch {
       existingHistory = [];
     }
-
     existingHistory.push({
       Action: action,
       ActionBy: props.userDisplayName,
       ActionDate: new Date().toISOString(),
       Remarks: remarks,
     });
-
     return JSON.stringify(existingHistory);
   };
 
@@ -291,7 +272,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
     updatedMatrix: IApproverDetails[];
   } => {
     const currentIdx = getCurrentApproverLevel();
-
     const updatedMatrix: IApproverDetails[] = approvalMatrix.map((a, i) => {
       if (i === currentIdx) return { ...a, status: "Approved" };
       return { ...a };
@@ -304,7 +284,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       updatedMatrix[nextIdx] = { ...updatedMatrix[nextIdx], status: "Pending" };
       const rawId = approvalMatrix[nextIdx].Id;
       const nextApproverId = rawId && rawId > 0 ? rawId : null;
-
       return { nextApproverId, isFinalApprover: false, updatedMatrix };
     }
 
@@ -326,13 +305,10 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       let currentApproverId: number | null = null;
       let updatedMatrixJson: string = poData?.ApprovalMatrix || "";
 
-      // ── APPROVE ──────────────────────────────────────────────
       if (action === "Approved") {
         const { nextApproverId, isFinalApprover, updatedMatrix } =
           getNextApproverAndStatus();
-
         updatedMatrixJson = JSON.stringify(updatedMatrix);
-
         if (isFinalApprover) {
           updatedStatus = "Approved";
           currentApproverId = null;
@@ -342,11 +318,9 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         }
       }
 
-      // ── REJECT ───────────────────────────────────────────────
       if (action === "Rejected") {
         updatedStatus = "Rejected";
         currentApproverId = null;
-
         const currentIdx = getCurrentApproverLevel();
         if (currentIdx >= 0) {
           const updated = approvalMatrix.map((a, i) =>
@@ -356,7 +330,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         }
       }
 
-      // ── SENT BACK ────────────────────────────────────────────
       if (action === "Sent Back") {
         updatedStatus = "Sent Back";
         currentApproverId =
@@ -392,51 +365,35 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       history.push("/ApproverDashboard");
     } catch (error) {
       console.log("Approval Action Error", error);
-      Swal.fire({
-        title: "Error",
-        text: "Something went wrong",
-        icon: "error",
-      });
+      Swal.fire({ title: "Error", text: "Something went wrong", icon: "error" });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const getRibbonStepClass = (status: string): string => {
-    switch (status?.toLowerCase()) {
-      case "approved":
-        return "ribbon-step approved";
-      case "rejected":
-        return "ribbon-step rejected";
-      case "sent back":
-        return "ribbon-step sentback";
-      case "pending":
-        return "ribbon-step pending";
-      default:
-        return "ribbon-step approver";
-    }
-  };
-
-  const ReadOnlyField: React.FC<{ label: string; value: string | number }> = ({
+  const InfoField: React.FC<{ label: string; value: string | number }> = ({
     label,
     value,
   }) => (
-    <div className="requestor-field">
-      <label>{label}</label>
-      <input type="text" value={value || ""} disabled />
+    <div className="info-field">
+      <div className="info-row">
+        <span className="label">{label}</span>
+        <span className="colon">:</span>
+        <span className="value">{isLoading ? "Loading..." : value || "-"}</span>
+      </div>
     </div>
   );
 
   return (
-    <section className="edit-po-wrapper">
+    <section className="approval-po-wrapper">
       {isLoading && (
         <div className="black-loader-overlay">
           <div className="black-spinner"></div>
         </div>
       )}
 
-      <div className="edit-po-main">
-        <div className="edit-po-header">
+      <div className="approval-po-main">
+        <div className="approval-po-header">
           <div className="header-left">
             <div className="company-logo">
               <img src={sonaLogo} alt="Company Logo" />
@@ -450,24 +407,19 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
           </div>
         </div>
 
-        <div className="edit-po-body">
+        <div className="approval-po-body">
           <div className="page-header">
             <h2 className="page-title">Approval Form</h2>
           </div>
 
-          {/* ── APPROVAL RIBBON ── */}
           <div className="approval-ribbon">
-            {/* Initiator */}
             {(() => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
-
               const hasAnyHistory = workflowHistory.length > 0;
-
               let initiatorClass = "pending";
-
               if (isSentBack) {
                 initiatorClass = "current";
               } else if (hasAnyHistory) {
@@ -475,7 +427,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               } else {
                 initiatorClass = "current";
               }
-
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -483,19 +434,16 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               );
             })()}
 
-            {/* Approvers */}
             {approvalMatrix.map((approver, index) => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
 
-              // Sent back → reset approvers to pending
               if (isSentBack) {
                 return (
                   <div key={index} className="ribbon-step pending">
                     <div>{approver.Name}</div>
-
                     <small>{approver.Role}</small>
                   </div>
                 );
@@ -510,24 +458,17 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
 
               let ribbonClass = "pending";
 
-              // Rejected
               if (
                 approverHistory?.Action === "Rejected" ||
                 approverHistory?.ActionTaken === "Rejected"
               ) {
                 ribbonClass = "rejected";
-              }
-
-              // Approved
-              else if (
+              } else if (
                 approverHistory?.Action === "Approved" ||
                 approverHistory?.ActionTaken === "Approved"
               ) {
                 ribbonClass = "approved";
-              }
-
-              // Current approver
-              else if (
+              } else if (
                 poData?.CurrentApprover &&
                 poData.CurrentApprover.toLowerCase().trim() ===
                   approver.Name.toLowerCase().trim()
@@ -538,117 +479,124 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               return (
                 <div key={index} className={`ribbon-step ${ribbonClass}`}>
                   <div>{approver.Name}</div>
-
                   <small>{approver.Role}</small>
                 </div>
               );
             })}
           </div>
 
-          {/* ── REQUESTOR INFORMATION ── */}
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>
-            <div className="requestor-grid">
-              <ReadOnlyField
+
+            <div className="info-grid">
+              <InfoField
                 label="Employee Code"
                 value={poData?.EmployeeCode || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Department"
                 value={poData?.Department || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
               />
-              <ReadOnlyField label="Division" value={poData?.Division || ""} />
-              <ReadOnlyField label="Location" value={poData?.Location || ""} />
-              <ReadOnlyField
-                label="Contact No"
-                value={poData?.ContactNo || ""}
-              />
-              <ReadOnlyField
-                label="Request Date"
-                value={poData?.RequestDate || ""}
-              />
-              <ReadOnlyField label="Email" value={poData?.Email || ""} />
-              <ReadOnlyField label="RM" value={poData?.RM || ""} />
-              <ReadOnlyField label="HOD" value={poData?.HOD || ""} />
+              <InfoField label="Division" value={poData?.Division || ""} />
+              <InfoField label="Location" value={poData?.Location || ""} />
+
+              <div className="triple-row">
+                <InfoField
+                  label="Contact No"
+                  value={poData?.ContactNo || ""}
+                />
+                <InfoField label="Email" value={poData?.Email || ""} />
+                <InfoField
+                  label="Request Date"
+                  value={poData?.RequestDate || ""}
+                />
+              </div>
+
+              <div className="triple-row">
+                <InfoField label="RM" value={poData?.RM || ""} />
+                <InfoField label="HOD" value={poData?.HOD || ""} />
+                <div></div>
+              </div>
             </div>
           </div>
 
-          {/* ── PO DETAILS ── */}
           <div className="form-container">
             <div className="section-heading black-heading">
               Purchase Order Details Entry
             </div>
-            <div className="basic-po-grid">
-              <ReadOnlyField label="PO Number" value={poData?.PONumber || ""} />
-              <ReadOnlyField
+
+            <div className="basic-po-info-grid">
+              <InfoField label="PO Number" value={poData?.PONumber || ""} />
+              <InfoField
                 label="Customer Name"
                 value={poData?.CustomerName || ""}
               />
-              <ReadOnlyField label="PO Date" value={poData?.PODate || ""} />
-              <ReadOnlyField label="PO Amount" value={poData?.POAmount || ""} />
-              <ReadOnlyField
+              <InfoField label="PO Date" value={poData?.PODate || ""} />
+              <InfoField label="PO Amount" value={poData?.POAmount || ""} />
+              <InfoField
                 label="PO Category"
                 value={poData?.POCategory || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="PO Description"
                 value={poData?.PODescription || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Vendor Name"
                 value={poData?.VendorName || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Vendor Code"
                 value={poData?.VendorCode || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Vendor State"
                 value={poData?.VendorState || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Vendor Address"
                 value={poData?.VendorAddress || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Payment Terms"
                 value={poData?.PaymentTerms || ""}
               />
-              <ReadOnlyField
+              <InfoField
                 label="Supply By Date"
                 value={poData?.SupplyByDate || ""}
               />
+            </div>
 
-              <div className="requestor-field col-span-2 attachment-field">
-                <label>Attachments</label>
-                <div className="attachment-list">
-                  {attachments.length > 0 ? (
-                    attachments.map((file, index) => (
-                      <a
-                        key={index}
-                        href={file.url}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        {file.name}
-                      </a>
-                    ))
-                  ) : (
-                    <span>No Attachments</span>
-                  )}
-                </div>
+            <div className="attachment-info-row">
+              <span className="label">Attachments</span>
+              <span className="colon">:</span>
+              <div className="attachment-list">
+                {attachments.length > 0 ? (
+                  attachments.map((file, index) => (
+                    <a
+                      key={index}
+                      href={file.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="attachment-link"
+                    >
+                      {file.name}
+                    </a>
+                  ))
+                ) : (
+                  <span className="value">No Attachments</span>
+                )}
               </div>
             </div>
 
-            {/* ── ITEM TABLE ── */}
             <div className="table-wrapper">
               <table className="po-table">
                 <thead>
@@ -666,52 +614,39 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                   </tr>
                 </thead>
                 <tbody>
-                  {gridRows.map((row) => (
-                    <tr key={row.id}>
-                      <td>
-                        <input value={row.ItemName} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.ItemCode} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.PlantUnit} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.DeliveryLocation} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.Quantity} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.Amount} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.ItemAmount} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.GST} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.GSTAmount} readOnly />
-                      </td>
-                      <td>
-                        <input value={row.TotalAmount} readOnly />
+                  {gridRows.length > 0 ? (
+                    gridRows.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.ItemName || "-"}</td>
+                        <td>{row.ItemCode || "-"}</td>
+                        <td>{row.PlantUnit || "-"}</td>
+                        <td>{row.DeliveryLocation || "-"}</td>
+                        <td>{row.Quantity || "-"}</td>
+                        <td>{row.Amount || "-"}</td>
+                        <td>{row.ItemAmount || "-"}</td>
+                        <td>{row.GST ? `${row.GST}%` : "-"}</td>
+                        <td>{row.GSTAmount || "-"}</td>
+                        <td>{row.TotalAmount || "-"}</td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={10} className="no-history">
+                        No Item Details Available
                       </td>
                     </tr>
-                  ))}
+                  )}
                 </tbody>
               </table>
             </div>
 
-            {/* ── REMARKS ── */}
             <div className="remarks-section">
-              <div className="requestor-field remarks-field">
+              <div className="remarks-field">
                 <label>Requester Remarks</label>
                 <textarea value={poData?.RequesterRemarks || ""} disabled />
               </div>
 
-              <div className="requestor-field remarks-field">
+              <div className="remarks-field">
                 <label>Approver Remarks</label>
                 <textarea
                   value={approverRemarks}
@@ -721,11 +656,8 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               </div>
             </div>
 
-            {/* Workflow History */}
-
             <div className="workflow-history-container">
               <div className="workflow-heading">Workflow History</div>
-
               <div className="workflow-table-wrapper">
                 <table className="workflow-table">
                   <thead>
@@ -736,7 +668,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                       <th>Comment</th>
                     </tr>
                   </thead>
-
                   <tbody>
                     {workflowHistory.length > 0 ? (
                       workflowHistory.map((item: any, index: number) => (
@@ -744,9 +675,7 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                           <td>
                             {item.CurrentApprover || item.ActionBy || "-"}
                           </td>
-
                           <td>{item.ActionTaken || item.Action || "-"}</td>
-
                           <td>
                             {item.Date || item.ActionDate
                               ? new Date(
@@ -754,7 +683,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                                 ).toLocaleString("en-GB")
                               : "-"}
                           </td>
-
                           <td>{item.Comment || item.Remarks || "-"}</td>
                         </tr>
                       ))
@@ -770,7 +698,6 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               </div>
             </div>
 
-            {/* ── ACTION BUTTONS ── */}
             <div className="bottom-btn-wrapper">
               <button
                 className="sendback-btn"
