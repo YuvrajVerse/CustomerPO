@@ -192,7 +192,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               className={`sidebar-item ${
                 activeTab === "Requester Dashboard" ? "active-tab" : ""
               }`}
-              onClick={() => setActiveTab("Requester Dashboard")}
+              onClick={() => { setActiveTab("Requester Dashboard"); setStatusFilter("All"); }}
             >
               Requester Dashboard
             </div>
@@ -201,7 +201,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               className={`sidebar-item ${
                 activeTab === "Approved" ? "active-tab" : ""
               }`}
-              onClick={() => setActiveTab("Approved")}
+              onClick={() => { setActiveTab("Approved"); setStatusFilter("All"); }}
             >
               Approved
             </div>
@@ -210,7 +210,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               className={`sidebar-item ${
                 activeTab === "Rejected" ? "active-tab" : ""
               }`}
-              onClick={() => setActiveTab("Rejected")}
+              onClick={() => { setActiveTab("Rejected"); setStatusFilter("All"); }}
             >
               Rejected
             </div>
@@ -248,27 +248,25 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               onChange={(e) => setSearchText(e.target.value)}
             />
 
-            <select
-              className="dashboard-select"
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-            >
-              <option value="All">Status</option>
+            {activeTab === "Requester Dashboard" && (
+              <select
+                className="dashboard-select"
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+              >
+                <option value="All">Status</option>
 
-              <option value="Saved as Draft">Saved as Draft</option>
+                <option value="Saved as Draft">Saved as Draft</option>
 
-              <option value="Update PO Information">
-                Update PO Information
-              </option>
+                <option value="Update PO Information">
+                  Update PO Information
+                </option>
 
-              <option value="Pending for Approval">Pending for Approval</option>
+                <option value="Pending for Approval">Pending for Approval</option>
 
-              <option value="Approved">Approved</option>
-
-              <option value="Rejected">Rejected</option>
-
-              <option value="Sent Back">Sent Back</option>
-            </select>
+                <option value="Sent Back">Sent Back</option>
+              </select>
+            )}
 
             <button
               className="new-po-btn"
