@@ -357,15 +357,17 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
-              const hasAnyHistory = workflowHistory.length > 0;
-              let initiatorClass = "pending";
-              if (isSentBack) {
-                initiatorClass = "current";
-              } else if (hasAnyHistory) {
-                initiatorClass = "approved";
-              } else {
-                initiatorClass = "current";
-              }
+              const isWithRequester =
+                poData?.Status === "Update PO Information" || isSentBack;
+              const hasMovedForward =
+                !isWithRequester && workflowHistory.length > 0;
+
+              const initiatorClass = isWithRequester
+                ? "current"
+                : hasMovedForward
+                  ? "approved"
+                  : "pending";
+
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -382,6 +384,18 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   norm(x.ActionTaken) === "sent back",
               );
 
+              // If request is still with requester, all approvers stay pending
+              const isWithRequester =
+                poData?.Status === "Update PO Information" || isSentBack;
+
+              if (isWithRequester) {
+                return (
+                  <div key={index} className="ribbon-step pending">
+                    <div>{approver.Name}</div>
+                  </div>
+                );
+              }
+
               const approvedCount = workflowHistory.filter(
                 (x: any) =>
                   norm(x.Action) === "approved" ||
@@ -395,14 +409,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               if (isFullyApproved) {
                 return (
                   <div key={index} className="ribbon-step approved">
-                    <div>{approver.Name}</div>
-                  </div>
-                );
-              }
-
-              if (isSentBack) {
-                return (
-                  <div key={index} className="ribbon-step pending">
                     <div>{approver.Name}</div>
                   </div>
                 );

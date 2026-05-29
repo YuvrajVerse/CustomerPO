@@ -247,7 +247,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           VendorState: data.VendorState || "",
           VendorAddress: data.VendorAddress || "",
           PaymentTerms: data.PaymentTerms || "",
-          SupplyByDate: data.SupplyByDate ? data.SupplyByDate.split("T")[0] : "",
+          SupplyByDate: data.SupplyByDate
+            ? data.SupplyByDate.split("T")[0]
+            : "",
           RequesterRemarks: data.RequesterRemarks || "",
         });
 
@@ -271,7 +273,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       }
     } catch (error) {
       console.log("Fetch Error", error);
-      Swal.fire({ title: "Error", text: "Failed to fetch data", icon: "error" });
+      Swal.fire({
+        title: "Error",
+        text: "Failed to fetch data",
+        icon: "error",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -339,7 +345,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     setExtraFields((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleVendorChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
+  const handleVendorChange = (
+    e: React.ChangeEvent<HTMLSelectElement>,
+  ): void => {
     const vendorName = e.target.value;
     const selectedVendor = vendorList.find(
       (vendor) => vendor.VendorName === vendorName,
@@ -404,7 +412,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const deleteRow = (id: number): void => {
     if (gridRows.length === 1) {
-      Swal.fire({ title: "Warning", text: "At least one row required", icon: "warning" });
+      Swal.fire({
+        title: "Warning",
+        text: "At least one row required",
+        icon: "warning",
+      });
       return;
     }
     setGridRows((prev) => prev.filter((row) => row.id !== id));
@@ -437,7 +449,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       Swal.fire("Validation", "PO Category required", "warning");
       return false;
     }
-    if(!extraFields.PODescription){
+    if (!extraFields.PODescription) {
       Swal.fire("Validation", "PO Description required", "warning");
       return false;
     }
@@ -445,15 +457,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       Swal.fire("Validation", "Vendor Name required", "warning");
       return false;
     }
-    if(!extraFields.VendorState){
+    if (!extraFields.VendorState) {
       Swal.fire("Validation", "Vendor State required", "warning");
       return false;
     }
-    if(!extraFields.PaymentTerms){
+    if (!extraFields.PaymentTerms) {
       Swal.fire("Validation", "Payment Terms required", "warning");
       return false;
     }
-    if(!extraFields.SupplyByDate){
+    if (!extraFields.SupplyByDate) {
       Swal.fire("Validation", "Supply By Date required", "warning");
       return false;
     }
@@ -490,7 +502,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       ItemDetails: JSON.stringify(gridRows),
       WorkflowHistory: buildWorkflowHistory(status),
       ApprovalMatrix: JSON.stringify(approverDetails),
-      CurrentApproverId: status === "Pending for Approval" ? currentApprover : null,
+      CurrentApproverId:
+        status === "Pending for Approval" ? currentApprover : null,
     };
   };
 
@@ -516,7 +529,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       history.push("/UserDashboard");
     } catch (error) {
       console.log("Save Error", error);
-      Swal.fire({ title: "Error", text: "Something went wrong", icon: "error" });
+      Swal.fire({
+        title: "Error",
+        text: "Something went wrong",
+        icon: "error",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -579,15 +596,17 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
-              const hasAnyHistory = workflowHistory.length > 0;
-              let initiatorClass = "pending";
-              if (isSentBack) {
-                initiatorClass = "current";
-              } else if (hasAnyHistory) {
-                initiatorClass = "approved";
-              } else {
-                initiatorClass = "current";
-              }
+              const isWithRequester =
+                poData?.Status === "Update PO Information" || isSentBack;
+              const hasMovedForward =
+                !isWithRequester && workflowHistory.length > 0;
+
+              const initiatorClass = isWithRequester
+                ? "current"
+                : hasMovedForward
+                  ? "approved"
+                  : "pending";
+
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -601,7 +620,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
 
-              if (isSentBack) {
+              // If request is still with requester, all approvers stay pending
+              const isWithRequester =
+                poData?.Status === "Update PO Information" || isSentBack;
+
+              if (isWithRequester) {
                 return (
                   <div key={index} className="ribbon-step pending">
                     <div>{approver.Name}</div>
@@ -860,7 +883,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                         <input
                           value={row.PlantUnit}
                           onChange={(e) =>
-                            handleGridChange(row.id, "PlantUnit", e.target.value)
+                            handleGridChange(
+                              row.id,
+                              "PlantUnit",
+                              e.target.value,
+                            )
                           }
                         />
                       </td>

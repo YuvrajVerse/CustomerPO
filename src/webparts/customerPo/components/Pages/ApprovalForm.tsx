@@ -117,13 +117,19 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
       }
     } catch (error) {
       console.log("Fetch Error", error);
-      Swal.fire({ title: "Error", text: "Failed to fetch data", icon: "error" });
+      Swal.fire({
+        title: "Error",
+        text: "Failed to fetch data",
+        icon: "error",
+      });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const buildRibbonFromPOData = async (data: ICustomerPOItem): Promise<void> => {
+  const buildRibbonFromPOData = async (
+    data: ICustomerPOItem,
+  ): Promise<void> => {
     let savedStatuses: Record<string, string> = {};
     if (data.ApprovalMatrix) {
       try {
@@ -354,18 +360,22 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
         text:
           action === "Approved"
             ? updatedStatus === "Approved"
-              ? "PO Approved Successfully"
-              : "PO forwarded to next approver"
+              ? "PO details approved successfully"
+              : "Request approved successfully"
             : action === "Rejected"
-              ? "PO Rejected Successfully"
-              : "PO Sent Back to Requestor",
+              ? "Request rejected successfully"
+              : "Request sent back successfully",
         icon: "success",
       });
 
       history.push("/ApproverDashboard");
     } catch (error) {
       console.log("Approval Action Error", error);
-      Swal.fire({ title: "Error", text: "Something went wrong", icon: "error" });
+      Swal.fire({
+        title: "Error",
+        text: "Something went wrong",
+        icon: "error",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -497,10 +507,7 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
-              <InfoField
-                label="Department"
-                value={poData?.Department || ""}
-              />
+              <InfoField label="Department" value={poData?.Department || ""} />
               <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
@@ -509,10 +516,7 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               <InfoField label="Location" value={poData?.Location || ""} />
 
               <div className="triple-row">
-                <InfoField
-                  label="Contact No"
-                  value={poData?.ContactNo || ""}
-                />
+                <InfoField label="Contact No" value={poData?.ContactNo || ""} />
                 <InfoField label="Email" value={poData?.Email || ""} />
                 <InfoField
                   label="Request Date"
@@ -541,22 +545,13 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               />
               <InfoField label="PO Date" value={poData?.PODate || ""} />
               <InfoField label="PO Amount" value={poData?.POAmount || ""} />
-              <InfoField
-                label="PO Category"
-                value={poData?.POCategory || ""}
-              />
+              <InfoField label="PO Category" value={poData?.POCategory || ""} />
               <InfoField
                 label="PO Description"
                 value={poData?.PODescription || ""}
               />
-              <InfoField
-                label="Vendor Name"
-                value={poData?.VendorName || ""}
-              />
-              <InfoField
-                label="Vendor Code"
-                value={poData?.VendorCode || ""}
-              />
+              <InfoField label="Vendor Name" value={poData?.VendorName || ""} />
+              <InfoField label="Vendor Code" value={poData?.VendorCode || ""} />
               <InfoField
                 label="Vendor State"
                 value={poData?.VendorState || ""}
