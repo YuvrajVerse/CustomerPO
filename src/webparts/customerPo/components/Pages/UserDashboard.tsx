@@ -95,7 +95,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       data = data.filter((item) => item.Status === "Rejected");
     }
 
-    // ✅ SEARCH FILTER
     if (searchText.trim()) {
       const search = searchText.toLowerCase();
 
@@ -108,7 +107,6 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
       );
     }
 
-    // ✅ STATUS DROPDOWN FILTER
     if (statusFilter !== "All") {
       data = data.filter((item) => item.Status === statusFilter);
     }
