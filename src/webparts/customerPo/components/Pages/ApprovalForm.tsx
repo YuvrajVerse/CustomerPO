@@ -724,7 +724,7 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
               </button>
 
               <button
-                className="exit-btn"
+                className="exit-btn2"
                 onClick={() => history.push("/ApproverDashboard")}
               >
                 Exit

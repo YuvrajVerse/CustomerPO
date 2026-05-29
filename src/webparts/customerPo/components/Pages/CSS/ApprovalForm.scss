@@ -436,7 +436,7 @@
 .sendback-btn,
 .approve-btn,
 .reject-btn,
-.exit-btn {
+.exit-btn2 {
   height: 38px;
   min-width: 130px;
   padding: 0 20px;
@@ -484,12 +484,8 @@
   }
 }
 
-.exit-btn {
-  background-color: #d32f2f;
-
-  &:not(:disabled):hover {
-    background-color: #b71c1c;
-  }
+.exit-btn2 {
+  background-color: #2e2e2e;
 }
 
 .black-loader-overlay {
