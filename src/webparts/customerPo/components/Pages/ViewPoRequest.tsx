@@ -183,10 +183,12 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const getEmployeeDetails = async (
     workflowData: IWorkflowHistory[] = [],
+    requesterEmail?: string,
   ): Promise<void> => {
     try {
+      const emailToUse = requesterEmail || props.userEmail;
       const response = await employeeMasterOps.getEmployeeMasterData(
-        `Employee/EMail eq '${props.userEmail}'`,
+        `Employee/EMail eq '${emailToUse}'`,
         "",
         props,
       );
@@ -231,7 +233,9 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           VendorState: data.VendorState || "",
           VendorAddress: data.VendorAddress || "",
           PaymentTerms: data.PaymentTerms || "",
-          SupplyByDate: data.SupplyByDate ? data.SupplyByDate.split("T")[0] : "",
+          SupplyByDate: data.SupplyByDate
+            ? data.SupplyByDate.split("T")[0]
+            : "",
           RequesterRemarks: data.RequesterRemarks || "",
         });
 
@@ -270,7 +274,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           setWorkflowHistory([]);
         }
 
-        await getEmployeeDetails(parsedWorkflow);
+        await getEmployeeDetails(parsedWorkflow, data.Email);
       }
     } catch (error) {
       console.log("Fetch Error", error);
@@ -437,10 +441,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
-              <InfoField
-                label="Department"
-                value={poData?.Department || ""}
-              />
+              <InfoField label="Department" value={poData?.Department || ""} />
               <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
@@ -449,10 +450,7 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               <InfoField label="Location" value={poData?.Location || ""} />
 
               <div className="triple-row">
-                <InfoField
-                  label="Contact No"
-                  value={poData?.ContactNo || ""}
-                />
+                <InfoField label="Contact No" value={poData?.ContactNo || ""} />
                 <InfoField label="Email" value={poData?.Email || ""} />
                 <InfoField
                   label="Request Date"
@@ -484,26 +482,14 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 value={poData?.PODate ? poData.PODate.split("T")[0] : ""}
               />
               <InfoField label="PO Amount" value={poData?.POAmount || ""} />
-              <InfoField
-                label="PO Category"
-                value={extraFields.POCategory}
-              />
+              <InfoField label="PO Category" value={extraFields.POCategory} />
               <InfoField
                 label="PO Description"
                 value={extraFields.PODescription}
               />
-              <InfoField
-                label="Vendor Name"
-                value={extraFields.VendorName}
-              />
-              <InfoField
-                label="Vendor Code"
-                value={extraFields.VendorCode}
-              />
-              <InfoField
-                label="Vendor State"
-                value={extraFields.VendorState}
-              />
+              <InfoField label="Vendor Name" value={extraFields.VendorName} />
+              <InfoField label="Vendor Code" value={extraFields.VendorCode} />
+              <InfoField label="Vendor State" value={extraFields.VendorState} />
               <InfoField
                 label="Vendor Address"
                 value={extraFields.VendorAddress}

@@ -437,8 +437,24 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       Swal.fire("Validation", "PO Category required", "warning");
       return false;
     }
+    if(!extraFields.PODescription){
+      Swal.fire("Validation", "PO Description required", "warning");
+      return false;
+    }
     if (!extraFields.VendorName) {
       Swal.fire("Validation", "Vendor Name required", "warning");
+      return false;
+    }
+    if(!extraFields.VendorState){
+      Swal.fire("Validation", "Vendor State required", "warning");
+      return false;
+    }
+    if(!extraFields.PaymentTerms){
+      Swal.fire("Validation", "Payment Terms required", "warning");
+      return false;
+    }
+    if(!extraFields.SupplyByDate){
+      Swal.fire("Validation", "Supply By Date required", "warning");
       return false;
     }
     if (!validateGridRows()) return false;

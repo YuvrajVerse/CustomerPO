@@ -641,10 +641,10 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
             </div>
 
             <div className="remarks-section">
-              <div className="remarks-field">
+              {/* <div className="remarks-field">
                 <label>Requester Remarks</label>
                 <textarea value={poData?.RequesterRemarks || ""} disabled />
-              </div>
+              </div> */}
 
               <div className="remarks-field">
                 <label>Approver Remarks</label>
