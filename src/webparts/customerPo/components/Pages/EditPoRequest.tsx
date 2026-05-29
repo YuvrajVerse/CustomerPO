@@ -27,6 +27,7 @@ interface IApproverDetails {
   Level: number;
   status: string;
 }
+
 interface IGridRow {
   id: number;
   ItemName: string;
@@ -46,21 +47,11 @@ interface IWorkflowHistory {
   ActionTaken?: string;
   Comment?: string;
   Date?: string;
-
   ActionBy?: string;
   Action?: string;
   Remarks?: string;
   ActionDate?: string;
-
   CurrentStatus?: string;
-}
-
-interface IApproverDetails {
-  Id: number;
-  Name: string;
-  Role: string;
-  Level: number;
-  status: string;
 }
 
 const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
@@ -82,7 +73,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const [workflowHistory, setWorkflowHistory] = React.useState<
     IWorkflowHistory[]
   >([]);
-  const [currentApproval, setCurrentApproval] = React.useState<string>("");
   const [extraFields, setExtraFields] = React.useState({
     POCategory: "",
     PODescription: "",
@@ -113,49 +103,42 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const documentLibraryName = "CustomerPODocs";
 
-  const getFolderName = (): string => {
-    return `PO_${id}`;
-  };
+  const getFolderName = (): string => `PO_${id}`;
 
-  const getFolderServerRelativeUrl = (): string => {
-    return `${props.currentSPContext.pageContext.web.serverRelativeUrl}/${documentLibraryName}/${getFolderName()}`;
-  };
+  const getFolderServerRelativeUrl = (): string =>
+    `${props.currentSPContext.pageContext.web.serverRelativeUrl}/${documentLibraryName}/${getFolderName()}`;
 
   React.useEffect(() => {
     if (id) {
-      getPOData();
-      getVendorData();
-      getAttachmentsFromLibrary();
-      getEmployeeDetails();
+      initPage();
     }
   }, [id]);
 
-  // ---------------- Build Approval Flow ----------------
+  const initPage = async (): Promise<void> => {
+    await getPOData();
+    await getEmployeeDetails();
+    getVendorData();
+    getAttachmentsFromLibrary();
+  };
 
   const getVendorData = async (): Promise<void> => {
     try {
       const response = await vendorMasterOps.getVendorMasterData(
         `Status eq 'Active'`,
-        {
-          column: "VendorName",
-          isAscending: true,
-        },
+        { column: "VendorName", isAscending: true },
         props,
       );
-
       setVendorList(response);
     } catch (error) {
       console.log("Vendor Fetch Error", error);
     }
   };
 
-  const buildApprovalFlow = async (data: any) => {
+  const buildApprovalFlow = async (data: any): Promise<void> => {
     try {
       const sp = await SPCRUDOPS();
-
       const baseApprovers: IApproverDetails[] = [];
 
-      // RM
       if (data.RMId || data.ReportingManagerId) {
         baseApprovers.push({
           Id: data.RMId || data.ReportingManagerId,
@@ -166,7 +149,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         });
       }
 
-      // HOD
       if (data.HODId) {
         baseApprovers.push({
           Id: data.HODId,
@@ -201,9 +183,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       }
 
       console.log("FULL FLOW", fullFlow);
-
       setApproverDetails(fullFlow);
-
       setApprovers(fullFlow.map((a) => a.Id));
     } catch (error) {
       console.log("Approval Flow Error", error);
@@ -221,7 +201,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       if (response.length > 0) {
         const emp = response[0];
 
-        buildApprovalFlow({
+        await buildApprovalFlow({
           RMId: emp.ReportingManagerId,
           HODId: emp.HODId,
           RM: emp.ReportingManager,
@@ -239,35 +219,25 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     try {
       const response = await customerPOOps.getCustomerPOData(
         `Id eq ${id}`,
-        {
-          column: "Id",
-          isAscending: false,
-        },
+        { column: "Id", isAscending: false },
         props,
       );
 
       if (response.length > 0) {
         const data = response[0];
-
         setPoData(data);
 
-        // -------- Workflow History Parse --------
         if (data.WorkflowHistory) {
           try {
             const parsedHistory = JSON.parse(data.WorkflowHistory);
-
             if (Array.isArray(parsedHistory)) {
               setWorkflowHistory(parsedHistory);
             }
           } catch (error) {
             console.log("Workflow History Parse Error", error);
-
             setWorkflowHistory([]);
           }
         }
-
-        // -------- Build Approval Flow --------
-        await buildApprovalFlow(data);
 
         setExtraFields({
           POCategory: data.POCategory || "",
@@ -277,16 +247,13 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           VendorState: data.VendorState || "",
           VendorAddress: data.VendorAddress || "",
           PaymentTerms: data.PaymentTerms || "",
-          SupplyByDate: data.SupplyByDate
-            ? data.SupplyByDate.split("T")[0]
-            : "",
+          SupplyByDate: data.SupplyByDate ? data.SupplyByDate.split("T")[0] : "",
           RequesterRemarks: data.RequesterRemarks || "",
         });
 
         if (data.ItemDetails) {
           try {
             const parsedRows = JSON.parse(data.ItemDetails);
-
             if (Array.isArray(parsedRows) && parsedRows.length > 0) {
               const updatedRows = parsedRows.map(
                 (row: IGridRow, index: number) => ({
@@ -295,7 +262,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   GST: row.GST || "18",
                 }),
               );
-
               setGridRows(updatedRows);
             }
           } catch (error) {
@@ -305,12 +271,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       }
     } catch (error) {
       console.log("Fetch Error", error);
-
-      Swal.fire({
-        title: "Error",
-        text: "Failed to fetch data",
-        icon: "error",
-      });
+      Swal.fire({ title: "Error", text: "Failed to fetch data", icon: "error" });
     } finally {
       setIsLoading(false);
     }
@@ -319,7 +280,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const ensureFolderExists = async (): Promise<void> => {
     try {
       const spCrudOps = await SPCRUDOPS();
-
       await spCrudOps.createFolder(documentLibraryName, getFolderName(), props);
     } catch (error) {
       console.log("Folder already exists", error);
@@ -329,17 +289,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const uploadFilesToLibrary = async (): Promise<void> => {
     try {
       if (selectedFiles.length === 0) return;
-
       const spCrudOps = await SPCRUDOPS();
-
       await ensureFolderExists();
-
       for (const file of selectedFiles) {
         await spCrudOps.uploadFile(getFolderServerRelativeUrl(), file, props);
       }
-
       await getAttachmentsFromLibrary();
-
       setSelectedFiles([]);
     } catch (error) {
       console.log("Upload Error", error);
@@ -350,14 +305,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   const getAttachmentsFromLibrary = async (): Promise<void> => {
     try {
       const webUrl = props.currentSPContext.pageContext.web.absoluteUrl;
-
       const endpoint = `${webUrl}/_api/web/GetFolderByServerRelativeUrl('${getFolderServerRelativeUrl()}')/Files`;
 
       const response = await fetch(endpoint, {
         method: "GET",
-        headers: {
-          Accept: "application/json;odata=verbose",
-        },
+        headers: { Accept: "application/json;odata=verbose" },
       });
 
       const result = await response.json();
@@ -367,7 +319,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           name: file.Name,
           url: `${webUrl}${file.ServerRelativeUrl}`,
         }));
-
         setAttachments(files);
       } else {
         setAttachments([]);
@@ -385,22 +336,14 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       | React.ChangeEvent<HTMLSelectElement>,
   ): void => {
     const { name, value } = e.target;
-
-    setExtraFields((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setExtraFields((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleVendorChange = (
-    e: React.ChangeEvent<HTMLSelectElement>,
-  ): void => {
+  const handleVendorChange = (e: React.ChangeEvent<HTMLSelectElement>): void => {
     const vendorName = e.target.value;
-
     const selectedVendor = vendorList.find(
       (vendor) => vendor.VendorName === vendorName,
     );
-
     setExtraFields((prev) => ({
       ...prev,
       VendorName: vendorName,
@@ -425,12 +368,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     setGridRows((prev) =>
       prev.map((row) => {
         if (row.id !== rowId) return row;
-
-        const updatedRow = {
-          ...row,
-          [field]: value,
-        };
-
+        const updatedRow = { ...row, [field]: value };
         const quantity = parseFloat(updatedRow.Quantity || "0");
         const amount = parseFloat(updatedRow.Amount || "0");
         const itemAmount = quantity * amount;
@@ -466,22 +404,15 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   const deleteRow = (id: number): void => {
     if (gridRows.length === 1) {
-      Swal.fire({
-        title: "Warning",
-        text: "At least one row required",
-        icon: "warning",
-      });
-
+      Swal.fire({ title: "Warning", text: "At least one row required", icon: "warning" });
       return;
     }
-
     setGridRows((prev) => prev.filter((row) => row.id !== id));
   };
 
   const validateGridRows = (): boolean => {
     for (let i = 0; i < gridRows.length; i++) {
       const row = gridRows[i];
-
       if (
         !row.ItemName ||
         !row.ItemCode ||
@@ -495,31 +426,22 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           text: `Please fill all required fields in row ${i + 1}`,
           icon: "warning",
         });
-
         return false;
       }
     }
-
     return true;
   };
 
   const validateForm = (): boolean => {
     if (!extraFields.POCategory) {
       Swal.fire("Validation", "PO Category required", "warning");
-
       return false;
     }
-
     if (!extraFields.VendorName) {
       Swal.fire("Validation", "Vendor Name required", "warning");
-
       return false;
     }
-
-    if (!validateGridRows()) {
-      return false;
-    }
-
+    if (!validateGridRows()) return false;
     return true;
   };
 
@@ -533,13 +455,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         CurrentStatus: status,
       },
     ];
-
     return JSON.stringify(historyData);
   };
 
   const getPayload = (status: string) => {
     const currentApprover = approvers.length > 0 ? approvers[0] : null;
-
     return {
       POCategory: extraFields.POCategory,
       PODescription: extraFields.PODescription,
@@ -550,17 +470,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
       PaymentTerms: extraFields.PaymentTerms,
       SupplyByDate: extraFields.SupplyByDate || null,
       RequesterRemarks: extraFields.RequesterRemarks,
-
       Status: status,
-
       ItemDetails: JSON.stringify(gridRows),
-
       WorkflowHistory: buildWorkflowHistory(status),
-
       ApprovalMatrix: JSON.stringify(approverDetails),
-
-      CurrentApproverId:
-        status === "Pending for Approval" ? currentApprover : null,
+      CurrentApproverId: status === "Pending for Approval" ? currentApprover : null,
     };
   };
 
@@ -568,20 +482,13 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     status: "Saved as Draft" | "Pending for Approval",
   ): Promise<void> => {
     try {
-      if (status === "Pending for Approval" && !validateForm()) {
-        return;
-      }
-
+      if (status === "Pending for Approval" && !validateForm()) return;
       setIsLoading(true);
-
       const payload = getPayload(status);
-
       await customerPOOps.updateCustomerPO(Number(id), payload, props);
-
       if (selectedFiles.length > 0) {
         await uploadFilesToLibrary();
       }
-
       Swal.fire({
         title: "Success",
         text:
@@ -590,42 +497,33 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             : "PO Submitted Successfully",
         icon: "success",
       });
-
       history.push("/UserDashboard");
     } catch (error) {
       console.log("Save Error", error);
-
-      Swal.fire({
-        title: "Error",
-        text: "Something went wrong",
-        icon: "error",
-      });
+      Swal.fire({ title: "Error", text: "Something went wrong", icon: "error" });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const ReadOnlyField: React.FC<{
-    label: string;
-    value: string | number;
-  }> = ({ label, value }) => (
+  const ReadOnlyField: React.FC<{ label: string; value: string | number }> = ({
+    label,
+    value,
+  }) => (
     <div className="requestor-field">
       <label>{label}</label>
-
       <input type="text" value={value || ""} disabled />
     </div>
   );
 
-  const InfoField: React.FC<{
-    label: string;
-    value: string | number;
-  }> = ({ label, value }) => (
+  const InfoField: React.FC<{ label: string; value: string | number }> = ({
+    label,
+    value,
+  }) => (
     <div className="info-field">
       <div className="info-row">
         <span className="label">{label}</span>
-
         <span className="colon">:</span>
-
         <span className="value">{value || "-"}</span>
       </div>
     </div>
@@ -633,6 +531,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
   return (
     <section className="edit-po-wrapper">
+      {isLoading && (
+        <div className="black-loader-overlay">
+          <div className="black-spinner"></div>
+        </div>
+      )}
+
       <div className="edit-po-main">
         <div className="edit-po-header">
           <div className="header-left">
@@ -640,10 +544,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               <img src={sonaLogo} alt="Company Logo" />
             </div>
           </div>
-
           <div className="header-right">
             <span className="user-name">{props.userDisplayName}</span>
-
             <div className="user-icon">
               <img src={userLogo} alt="User Logo" />
             </div>
@@ -656,17 +558,13 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
           </div>
 
           <div className="approval-ribbon">
-            {/* Initiator */}
             {(() => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
                   x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
               );
-
               const hasAnyHistory = workflowHistory.length > 0;
-
               let initiatorClass = "pending";
-
               if (isSentBack) {
                 initiatorClass = "current";
               } else if (hasAnyHistory) {
@@ -674,7 +572,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               } else {
                 initiatorClass = "current";
               }
-
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -682,7 +579,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               );
             })()}
 
-            {/* Approvers */}
             {approverDetails.map((approver, index) => {
               const isSentBack = workflowHistory.some(
                 (x: any) =>
@@ -693,7 +589,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 return (
                   <div key={index} className="ribbon-step pending">
                     <div>{approver.Name}</div>
-
                     <small>{approver.Role}</small>
                   </div>
                 );
@@ -708,24 +603,17 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               let ribbonClass = "pending";
 
-              // Rejected
               if (
                 approverHistory?.Action === "Rejected" ||
                 approverHistory?.ActionTaken === "Rejected"
               ) {
                 ribbonClass = "rejected";
-              }
-
-              // Approved
-              else if (
+              } else if (
                 approverHistory?.Action === "Approved" ||
                 approverHistory?.ActionTaken === "Approved"
               ) {
                 ribbonClass = "approved";
-              }
-
-              // Current approver
-              else if (
+              } else if (
                 poData?.CurrentApprover &&
                 poData.CurrentApprover.toLowerCase().trim() ===
                   approver.Name.toLowerCase().trim()
@@ -736,13 +624,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               return (
                 <div key={index} className={`ribbon-step ${ribbonClass}`}>
                   <div>{approver.Name}</div>
-
                   <small>{approver.Role}</small>
                 </div>
               );
             })}
           </div>
-          {/* Requestor Information */}
+
           <div className="form-container">
             <div className="section-heading">Requestor Information</div>
 
@@ -751,21 +638,16 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 label="Employee Code"
                 value={poData?.EmployeeCode || ""}
               />
-
               <InfoField
                 label="Employee Name"
                 value={poData?.EmployeeName || ""}
               />
-
               <InfoField label="Department" value={poData?.Department || ""} />
-
               <InfoField
                 label="Employee Status"
                 value={poData?.EmployeeStatus || ""}
               />
-
               <InfoField label="Division" value={poData?.Division || ""} />
-
               <InfoField label="Location" value={poData?.Location || ""} />
 
               <div className="triple-row">
@@ -773,9 +655,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                   label="Contact No."
                   value={poData?.ContactNo || ""}
                 />
-
                 <InfoField label="Email" value={poData?.Email || ""} />
-
                 <InfoField
                   label="Request Date"
                   value={poData?.RequestDate || ""}
@@ -784,9 +664,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="triple-row">
                 <InfoField label="RM" value={poData?.RM || ""} />
-
                 <InfoField label="HOD" value={poData?.HOD || ""} />
-
                 <div></div>
               </div>
             </div>
@@ -799,27 +677,22 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
             <div className="basic-po-grid">
               <ReadOnlyField label="PO Number" value={poData?.PONumber || ""} />
-
               <ReadOnlyField
                 label="Customer Name"
                 value={poData?.CustomerName || ""}
               />
-
               <div className="requestor-field">
                 <label>PO Date</label>
-
                 <input
                   type="date"
                   value={poData?.PODate ? poData.PODate.split("T")[0] : ""}
                   disabled
                 />
               </div>
-
               <ReadOnlyField label="PO Amount" value={poData?.POAmount || ""} />
 
               <div className="requestor-field">
                 <label>PO Category *</label>
-
                 <select
                   name="POCategory"
                   value={extraFields.POCategory}
@@ -835,7 +708,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field">
                 <label>PO Description</label>
-
                 <input
                   type="text"
                   name="PODescription"
@@ -847,14 +719,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field">
                 <label>Vendor Name *</label>
-
                 <select
                   name="VendorName"
                   value={extraFields.VendorName}
                   onChange={handleVendorChange}
                 >
                   <option value="">Select Vendor</option>
-
                   {vendorList.map((vendor) => (
                     <option key={vendor.Id} value={vendor.VendorName}>
                       {vendor.VendorName}
@@ -865,13 +735,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field">
                 <label>Vendor Code</label>
-
                 <input type="text" value={extraFields.VendorCode} readOnly />
               </div>
 
               <div className="requestor-field">
                 <label>Vendor State *</label>
-
                 <input
                   type="text"
                   name="VendorState"
@@ -882,13 +750,11 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field">
                 <label>Vendor Address</label>
-
                 <input type="text" value={extraFields.VendorAddress} readOnly />
               </div>
 
               <div className="requestor-field">
                 <label>Payment Terms *</label>
-
                 <input
                   type="text"
                   name="PaymentTerms"
@@ -900,7 +766,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field">
                 <label>Supply By Date *</label>
-
                 <input
                   type="date"
                   name="SupplyByDate"
@@ -911,9 +776,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <div className="requestor-field col-span-2">
                 <label>Add Attachment</label>
-
                 <input type="file" multiple onChange={handleAttachmentChange} />
-
                 {selectedFiles.length > 0 && (
                   <div className="selected-files">
                     {selectedFiles.map((file, index) => (
@@ -921,7 +784,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                     ))}
                   </div>
                 )}
-
                 <div className="attachment-list">
                   {attachments.length > 0 ? (
                     attachments.map((file, index) => (
@@ -959,7 +821,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                     <th>Action</th>
                   </tr>
                 </thead>
-
                 <tbody>
                   {gridRows.map((row) => (
                     <tr key={row.id}>
@@ -971,7 +832,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           }
                         />
                       </td>
-
                       <td>
                         <input
                           value={row.ItemCode}
@@ -980,20 +840,14 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           }
                         />
                       </td>
-
                       <td>
                         <input
                           value={row.PlantUnit}
                           onChange={(e) =>
-                            handleGridChange(
-                              row.id,
-                              "PlantUnit",
-                              e.target.value,
-                            )
+                            handleGridChange(row.id, "PlantUnit", e.target.value)
                           }
                         />
                       </td>
-
                       <td>
                         <input
                           value={row.DeliveryLocation}
@@ -1006,7 +860,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           }
                         />
                       </td>
-
                       <td>
                         <input
                           type="number"
@@ -1016,7 +869,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           }
                         />
                       </td>
-
                       <td>
                         <input
                           type="number"
@@ -1026,11 +878,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           }
                         />
                       </td>
-
                       <td>
                         <input value={row.ItemAmount} readOnly />
                       </td>
-
                       <td>
                         <select
                           value={row.GST}
@@ -1041,15 +891,12 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           <option value="18">GST 18%</option>
                         </select>
                       </td>
-
                       <td>
                         <input value={row.GSTAmount} readOnly />
                       </td>
-
                       <td>
                         <input value={row.TotalAmount} readOnly />
                       </td>
-
                       <td className="action-cell">
                         <button
                           type="button"
@@ -1058,7 +905,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                         >
                           <FontAwesomeIcon icon={faPlus} />
                         </button>
-
                         <button
                           type="button"
                           className="icon-btn delete-btn"
@@ -1076,7 +922,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             <div className="remarks-section">
               <div className="requestor-field remarks-field">
                 <label>Requester Remarks</label>
-
                 <textarea
                   name="RequesterRemarks"
                   value={extraFields.RequesterRemarks}
@@ -1085,13 +930,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
               </div>
             </div>
 
-            {/* =========================================
-    Workflow History
-========================================= */}
-
             <div className="workflow-history-container">
               <div className="workflow-heading">Workflow History</div>
-
               <div className="workflow-table-wrapper">
                 <table className="workflow-table">
                   <thead>
@@ -1109,9 +949,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                           <td>
                             {item.CurrentApprover || item.ActionBy || "-"}
                           </td>
-
                           <td>{item.ActionTaken || item.Action || "-"}</td>
-
                           <td>
                             {item.Date || item.ActionDate
                               ? new Date(
@@ -1119,7 +957,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
                                 ).toLocaleString("en-GB")
                               : "-"}
                           </td>
-
                           <td>{item.Comment || item.Remarks || "-"}</td>
                         </tr>
                       ))
