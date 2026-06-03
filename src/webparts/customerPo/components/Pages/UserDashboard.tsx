@@ -187,12 +187,16 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
         </div>
 
         {isSidebarOpen && (
-          <div className="sidebar-menu">
+          // ✅ ONLY CHANGE — sidebar-menu → sidebar-menu-wrapper
+          <div className="sidebar-menu-wrapper">
             <div
               className={`sidebar-item ${
                 activeTab === "Requester Dashboard" ? "active-tab" : ""
               }`}
-              onClick={() => { setActiveTab("Requester Dashboard"); setStatusFilter("All"); }}
+              onClick={() => {
+                setActiveTab("Requester Dashboard");
+                setStatusFilter("All");
+              }}
             >
               Requester Dashboard
             </div>
@@ -201,7 +205,10 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               className={`sidebar-item ${
                 activeTab === "Approved" ? "active-tab" : ""
               }`}
-              onClick={() => { setActiveTab("Approved"); setStatusFilter("All"); }}
+              onClick={() => {
+                setActiveTab("Approved");
+                setStatusFilter("All");
+              }}
             >
               Approved
             </div>
@@ -210,7 +217,10 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
               className={`sidebar-item ${
                 activeTab === "Rejected" ? "active-tab" : ""
               }`}
-              onClick={() => { setActiveTab("Rejected"); setStatusFilter("All"); }}
+              onClick={() => {
+                setActiveTab("Rejected");
+                setStatusFilter("All");
+              }}
             >
               Rejected
             </div>
@@ -262,7 +272,9 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                   Update PO Information
                 </option>
 
-                <option value="Pending for Approval">Pending for Approval</option>
+                <option value="Pending for Approval">
+                  Pending for Approval
+                </option>
 
                 <option value="Sent Back">Sent Back</option>
               </select>
