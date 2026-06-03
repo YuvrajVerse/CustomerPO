@@ -373,8 +373,8 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     field: keyof IGridRow,
     value: string,
   ): void => {
-    setGridRows((prev) =>
-      prev.map((row) => {
+    setGridRows((prev) => {
+      const updatedRows = prev.map((row) => {
         if (row.id !== rowId) return row;
         const updatedRow = { ...row, [field]: value };
         const quantity = parseFloat(updatedRow.Quantity || "0");
@@ -387,11 +387,47 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         updatedRow.GSTAmount = gstAmount ? gstAmount.toFixed(2) : "";
         updatedRow.TotalAmount = totalAmount ? totalAmount.toFixed(2) : "";
         return updatedRow;
-      }),
-    );
+      });
+
+      // ── PO Amount cap validation ──────────────────────────────
+      const poAmount = parseFloat(String(poData?.POAmount ?? "0"));
+      if (poAmount > 0) {
+        const runningTotal = updatedRows.reduce(
+          (sum, row) => sum + parseFloat(row.ItemAmount || "0"),
+          0,
+        );
+        if (runningTotal > poAmount) {
+          Swal.fire({
+            title: "Limit Exceeded",
+            text: `Total item amount (₹${runningTotal.toFixed(2)}) cannot exceed PO Amount (₹${poAmount.toFixed(2)}).`,
+            icon: "warning",
+          });
+          return prev; // revert — don't apply the change
+        }
+      }
+      // ─────────────────────────────────────────────────────────
+
+      return updatedRows;
+    });
   };
 
   const addRow = (): void => {
+    const poAmount = parseFloat(String(poData?.POAmount ?? "0"));
+    if (poAmount > 0) {
+      const currentTotal = gridRows.reduce(
+        (sum, row) => sum + parseFloat(row.ItemAmount || "0"),
+        0,
+      );
+      if (currentTotal >= poAmount) {
+        Swal.fire({
+          title: "Limit Reached",
+          text: `Total item amount has already reached the PO Amount (₹${poAmount.toFixed(2)}). You cannot add more rows.`,
+          icon: "warning",
+        });
+        return;
+      }
+    }
+
     setGridRows((prev) => [
       ...prev,
       {
