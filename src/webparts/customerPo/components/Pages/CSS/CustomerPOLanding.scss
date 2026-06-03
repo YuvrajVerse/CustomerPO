@@ -256,11 +256,12 @@ body {
 ========================================================= */
 
 .landing-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding-top: 50px;
+    align-items: center;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding-top: 50px;
+    background: linear-gradient(to right, #b0cae5, #c7ead4);
 }
 
 .landing-title {
