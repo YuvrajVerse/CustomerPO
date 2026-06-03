@@ -389,7 +389,6 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
         return updatedRow;
       });
 
-      // ── PO Amount cap validation ──────────────────────────────
       const poAmount = parseFloat(String(poData?.POAmount ?? "0"));
       if (poAmount > 0) {
         const runningTotal = updatedRows.reduce(
@@ -402,10 +401,9 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             text: `Total item amount (₹${runningTotal.toFixed(2)}) cannot exceed PO Amount (₹${poAmount.toFixed(2)}).`,
             icon: "warning",
           });
-          return prev; // revert — don't apply the change
+          return prev; 
         }
       }
-      // ─────────────────────────────────────────────────────────
 
       return updatedRows;
     });
