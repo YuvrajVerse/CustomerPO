@@ -1,53 +1,25 @@
 import * as React from "react";
 import { useHistory } from "react-router-dom";
-
 import type { ICustomerPoProps } from "../ICustomerPoProps";
-
-import {
-  faBars,
-  faPlus,
-  faEye,
-  faPenToSquare,
-} from "@fortawesome/free-solid-svg-icons";
-
+import {faBars,faPlus,faEye,faPenToSquare,faFileSignature,} from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-
 import sonaLogo from "../../assets/Images/SonaLogo.jpg";
 import userLogo from "../../assets/Images/userLogo.png";
-
-import CustomerPOOps, {
-  ICustomerPOItem,
-} from "../../services/BAL/CustomerPOMaster";
-
+import CustomerPOOps, {ICustomerPOItem,} from "../../services/BAL/CustomerPOMaster";
 import "../Pages/CSS/UserDashboard.scss";
 
-const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
-  const history = useHistory();
-
+  const UserDashboard: React.FC<ICustomerPoProps> = (props) => {const history = useHistory();
   const customerPOOps = React.useMemo(() => CustomerPOOps(), []);
-
   const [isSidebarOpen, setIsSidebarOpen] = React.useState(true);
-
-  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>(
-    [],
-  );
-
+  const [dashboardData, setDashboardData] = React.useState<ICustomerPOItem[]>([],);
   const [filteredData, setFilteredData] = React.useState<ICustomerPOItem[]>([]);
-
   const [searchText, setSearchText] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("All");
-
   const [isLoading, setIsLoading] = React.useState(false);
-
   const [activeTab, setActiveTab] = React.useState("Requester Dashboard");
-
   const [currentPage, setCurrentPage] = React.useState(1);
   const itemsPerPage = 5;
-
-  const toggleSidebar = (): void => {
-    setIsSidebarOpen((prev) => !prev);
-  };
-
+  const toggleSidebar = (): void => {setIsSidebarOpen((prev) => !prev);};
   const getDashboardData = async (): Promise<void> => {
     setIsLoading(true);
 
@@ -295,7 +267,7 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                 <thead>
                   <tr>
                     <th>View</th>
-                    <th>Update PO Entry</th>
+                    <th>{activeTab === "Approved" ? "PO Amendment" : "Update PO Entry"}</th>
                     <th>Request ID</th>
                     <th>Request Date</th>
                     <th>Vendor Code</th>
@@ -330,9 +302,17 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                             <FontAwesomeIcon icon={faEye} />
                           </button>
                         </td>
-
                         <td>
-                          {item.Status !== "Pending for Approval" &&
+                          {activeTab === "Approved" ? (
+                            <button
+                              className="action-btn amendment-btn"
+                              title="PO Amendment"
+                              type="button"
+                            >
+                              <FontAwesomeIcon icon={faFileSignature} />
+                            </button>
+                          ) : (
+                            item.Status !== "Pending for Approval" &&
                             item.Status !== "Rejected" &&
                             item.Status !== "Approved" && (
                               <button
@@ -343,25 +323,17 @@ const UserDashboard: React.FC<ICustomerPoProps> = (props) => {
                               >
                                 <FontAwesomeIcon icon={faPenToSquare} />
                               </button>
-                            )}
+                            )
+                          )}
                         </td>
-
                         <td>{item.CustomerPORequestID}</td>
-
                         <td>{formatDate(item.RequestDate)}</td>
-
                         <td>{item.VendorCode}</td>
-
                         <td>{item.VendorName}</td>
-
                         <td>{item.PONumber}</td>
-
                         <td>{Number(item.POAmount || 0).toLocaleString()}</td>
-
                         <td>{item.CustomerName}</td>
-
                         <td>{item.CurrentApprover || "-"}</td>
-
                         <td>
                           <span
                             className={`status-badge ${getStatusClass(item.Status)}`}

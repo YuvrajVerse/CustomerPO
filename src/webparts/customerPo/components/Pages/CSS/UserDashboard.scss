@@ -76,7 +76,30 @@
   background: #ffffff;
   color: #000000;
 }
+/* ─────────────────────────────────────────────
+   Amendment Button
+──────────────────────────────────────────── */
+.amendment-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid #f59e0b;
+  background: #fffbeb;
+  color: #d97706;
+  background: #fef3c7;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
 
+.amendment-btn:hover {
+  background: #fef3c7;
+  color: #b45309;
+  transform: scale(1.05);
+}
+
+.amendment-btn svg {
+  font-size: 15px;
+}
 /* ─────────────────────────────────────────────
    MAIN
 ──────────────────────────────────────────── */
