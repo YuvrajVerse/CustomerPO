@@ -511,16 +511,20 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
     const actionTaken =
       status === "Pending for Approval" ? "Submitted" : status;
 
-    const historyData = [
-      {
-        CurrentApprover: props.userDisplayName,
-        ActionTaken: actionTaken,
-        Comment: extraFields.RequesterRemarks || "",
-        Date: new Date().toISOString(),
-        CurrentStatus: status,
-      },
-    ];
-    return JSON.stringify(historyData);
+    const newEntry = {
+      CurrentApprover: props.userDisplayName,
+      ActionTaken: actionTaken,
+      Comment: extraFields.RequesterRemarks || "",
+      Date: new Date().toISOString(),
+      CurrentStatus: status,
+    };
+
+    const existingHistory = Array.isArray(workflowHistory)
+      ? workflowHistory
+      : [];
+    const updatedHistory = [...existingHistory, newEntry];
+
+    return JSON.stringify(updatedHistory);
   };
 
   const getPayload = (status: string) => {

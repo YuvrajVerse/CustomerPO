@@ -353,23 +353,46 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
           <div className="approval-ribbon">
             {(() => {
-              const isSentBack = workflowHistory.some(
-                (x: any) =>
-                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              const norm = (s: string) => (s || "").toLowerCase().trim();
+
+              const lastEntry = workflowHistory[workflowHistory.length - 1];
+              const lastAction = norm(
+                lastEntry?.ActionTaken || lastEntry?.Action || "",
               );
+
+              const isDraft = poData?.Status === "Saved as Draft";
+              const isSentBack = lastAction === "sent back";
+              const isResubmitted = lastAction === "submitted";
               const isWithRequester =
-                poData?.Status === "Update PO Information" || isSentBack;
+                isDraft ||
+                poData?.Status === "Update PO Information" ||
+                isSentBack;
+
+              // Count only approver-level approvals (not requester submissions)
+              const approvedCount = workflowHistory.filter(
+                (x: any) =>
+                  norm(x.Action) === "approved" ||
+                  norm(x.ActionTaken) === "approved",
+              ).length;
+
               const hasMovedForward =
-                !isWithRequester && workflowHistory.length > 0;
+                !isWithRequester &&
+                !isResubmitted &&
+                workflowHistory.length > 0 &&
+                approvedCount > 0;
 
               const initiatorClass = isWithRequester
                 ? "current"
-                : hasMovedForward
+                : hasMovedForward || isResubmitted
                   ? "approved"
                   : "pending";
 
+              // After resubmit, initiator should be green if request is now with approver
+              const finalInitiatorClass =
+                isResubmitted && !isSentBack ? "approved" : initiatorClass;
+
               return (
-                <div className={`ribbon-step ${initiatorClass}`}>
+                <div className={`ribbon-step ${finalInitiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
                 </div>
               );
@@ -378,15 +401,17 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
             {approverDetails.map((approver, index) => {
               const norm = (s: string) => (s || "").toLowerCase().trim();
 
-              const isSentBack = workflowHistory.some(
-                (x: any) =>
-                  norm(x.Action) === "sent back" ||
-                  norm(x.ActionTaken) === "sent back",
+              const lastEntry = workflowHistory[workflowHistory.length - 1];
+              const lastAction = norm(
+                lastEntry?.ActionTaken || lastEntry?.Action || "",
               );
 
-              // If request is still with requester, all approvers stay pending
+              const isDraft = poData?.Status === "Saved as Draft";
+              const isSentBack = lastAction === "sent back";
               const isWithRequester =
-                poData?.Status === "Update PO Information" || isSentBack;
+                isDraft ||
+                poData?.Status === "Update PO Information" ||
+                isSentBack;
 
               if (isWithRequester) {
                 return (
@@ -418,11 +443,6 @@ const ViewPoRequest: React.FC<ICustomerPoProps> = (props) => {
               if (index < approvedCount) {
                 ribbonClass = "approved";
               } else if (index === approvedCount) {
-                const lastAction = norm(
-                  workflowHistory[workflowHistory.length - 1]?.Action ||
-                    workflowHistory[workflowHistory.length - 1]?.ActionTaken ||
-                    "",
-                );
                 ribbonClass =
                   lastAction === "rejected" ? "rejected" : "current";
               }

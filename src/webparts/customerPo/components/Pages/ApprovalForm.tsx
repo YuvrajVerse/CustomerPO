@@ -424,19 +424,33 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
 
           <div className="approval-ribbon">
             {(() => {
-              const isSentBack = workflowHistory.some(
-                (x: any) =>
-                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              const norm = (s: string) => (s || "").toLowerCase().trim();
+
+              const lastEntry = workflowHistory[workflowHistory.length - 1];
+              const lastAction = norm(
+                lastEntry?.Action || lastEntry?.ActionTaken || "",
               );
-              const hasAnyHistory = workflowHistory.length > 0;
+
+              const isSentBack = lastAction === "sent back";
+              const isSubmitted = lastAction === "submitted";
+
+              const approvedCount = workflowHistory.filter(
+                (x: any) =>
+                  norm(x.Action) === "approved" ||
+                  norm(x.ActionTaken) === "approved",
+              ).length;
+
+              const hasMovedForward = !isSentBack && approvedCount > 0;
+
               let initiatorClass = "pending";
               if (isSentBack) {
                 initiatorClass = "current";
-              } else if (hasAnyHistory) {
+              } else if (isSubmitted || hasMovedForward) {
                 initiatorClass = "approved";
               } else {
                 initiatorClass = "current";
               }
+
               return (
                 <div className={`ribbon-step ${initiatorClass}`}>
                   {poData?.EmployeeName || "Initiator"}
@@ -445,10 +459,14 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
             })()}
 
             {approvalMatrix.map((approver, index) => {
-              const isSentBack = workflowHistory.some(
-                (x: any) =>
-                  x.Action === "Sent Back" || x.ActionTaken === "Sent Back",
+              const norm = (s: string) => (s || "").toLowerCase().trim();
+
+              const lastEntry = workflowHistory[workflowHistory.length - 1];
+              const lastAction = norm(
+                lastEntry?.Action || lastEntry?.ActionTaken || "",
               );
+
+              const isSentBack = lastAction === "sent back";
 
               if (isSentBack) {
                 return (
@@ -459,31 +477,31 @@ const ApprovalForm: React.FC<ICustomerPoProps> = (props) => {
                 );
               }
 
-              const approverHistory = workflowHistory.find(
+              const approvedCount = workflowHistory.filter(
                 (x: any) =>
-                  (x.ActionBy || x.CurrentApprover || "")
-                    .toLowerCase()
-                    .trim() === approver.Name.toLowerCase().trim(),
-              );
+                  norm(x.Action) === "approved" ||
+                  norm(x.ActionTaken) === "approved",
+              ).length;
+
+              const isFullyApproved =
+                approvedCount >= approvalMatrix.length &&
+                approvalMatrix.length > 0;
+
+              if (isFullyApproved) {
+                return (
+                  <div key={index} className="ribbon-step approved">
+                    <div>{approver.Name}</div>
+                    <small>{approver.Role}</small>
+                  </div>
+                );
+              }
 
               let ribbonClass = "pending";
-
-              if (
-                approverHistory?.Action === "Rejected" ||
-                approverHistory?.ActionTaken === "Rejected"
-              ) {
-                ribbonClass = "rejected";
-              } else if (
-                approverHistory?.Action === "Approved" ||
-                approverHistory?.ActionTaken === "Approved"
-              ) {
+              if (index < approvedCount) {
                 ribbonClass = "approved";
-              } else if (
-                poData?.CurrentApprover &&
-                poData.CurrentApprover.toLowerCase().trim() ===
-                  approver.Name.toLowerCase().trim()
-              ) {
-                ribbonClass = "current";
+              } else if (index === approvedCount) {
+                ribbonClass =
+                  lastAction === "rejected" ? "rejected" : "current";
               }
 
               return (
