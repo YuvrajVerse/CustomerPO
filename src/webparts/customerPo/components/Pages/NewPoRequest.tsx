@@ -64,9 +64,7 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   }, [props.userEmail]);
 
-  // ─────────────────────────────────────────────
   // FETCH EMPLOYEE DETAILS
-  // ─────────────────────────────────────────────
   const getEmployeeDetails = async (): Promise<void> => {
     setIsLoading(true);
 
@@ -104,7 +102,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
         setApprovers(uniqueApprovers);
 
-        // 🔥 NEW: Fetch Roles From Matrix
         buildApprovalFlow({
           RMId: emp.ReportingManagerId,
           HODId: emp.HODId,
@@ -124,9 +121,7 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
       setIsLoading(false);
     }
   };
-  // ─────────────────────────────────────────────
-  // HANDLE INPUT CHANGE
-  // ─────────────────────────────────────────────
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>): void => {
     const { name, value } = e.target;
 
@@ -136,10 +131,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }));
   };
 
-  // ─────────────────────────────────────────────
-  // GENERATE UNIQUE REQUEST ID
-  // FORMAT : CPO/26/00001
-  // ─────────────────────────────────────────────
   const generateCustomerPORequestID = async (): Promise<string> => {
     try {
       const currentYear = new Date().getFullYear();
@@ -161,14 +152,12 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
         nextNumber = Number(incrementalData[0].IncrementalID) + 1;
       }
 
-      // KEEP ONLY 5 DIGITS
       let paddedNumber = nextNumber.toString();
 
       while (paddedNumber.length < 5) {
         paddedNumber = "0" + paddedNumber;
       }
 
-      // SAVE INCREMENTAL VALUE
       await requestIDOps.createCustomerPOIncrementalID(
         {
           // Title: `INC-${nextNumber}`,
@@ -186,22 +175,13 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // ─────────────────────────────────────────────
-  // BUILD PAYLOAD
-  // ─────────────────────────────────────────────
   const buildPayload = (
     isDraft: boolean,
     requestID: string,
   ): ICustomerPOPayload => {
     const approverslist = approvers || [];
-
-    // First approver
     const currentApprover = approverslist.length > 0 ? approverslist[0] : null;
-
-    // Save complete matrix
     const allApproversJson = JSON.stringify(approverDetails);
-
-    // Workflow
     const workflowHistory = [
       {
         CurrentApprover: employeeData.EmployeeName,
@@ -217,59 +197,31 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     ];
 
     return {
-      // General
       Title: "",
-
       RequestDate: employeeData.RequestDate,
-
-      // Employee
       EmployeeCode: employeeData.EmployeeCode,
-
       EmployeeName: employeeData.EmployeeName,
-
       Email: employeeData.EmployeeEmail,
-
       ContactNo: employeeData.ContactNo ? Number(employeeData.ContactNo) : null,
-
       Division: employeeData.Division,
-
       Department: employeeData.Department,
-
       Location: employeeData.Location,
-
       RM: employeeData.ReportingManager,
-
       HOD: employeeData.HOD,
-
       EmployeeStatus: employeeData.EmployeeStatus,
-
-      // PO
       PONumber: poDetails.PONumber,
-
       CustomerName: poDetails.CustomerName,
-
       PODate: poDetails.PODate || null,
-
       POAmount: poDetails.POAmount ? Number(poDetails.POAmount) : null,
-
       CustomerPORequestID: requestID,
-
-      // Status
       Status: isDraft ? "Saved as Draft" : "Update PO Information",
-
-      // Approval
       CurrentApproverId: currentApprover,
-
       ApprovalMatrix: allApproversJson,
-
-      // Workflow
       WorkflowHistory: JSON.stringify(workflowHistory),
     };
   };
 
-  // ─────────────────────────────────────────────
   // SAVE AS DRAFT
-  // ─────────────────────────────────────────────
   const handleSaveAsDraft = async (): Promise<void> => {
     const { PONumber, CustomerName, PODate, POAmount } = poDetails;
     if (!PONumber || !CustomerName || !PODate || !POAmount) {
@@ -326,24 +278,14 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // ─────────────────────────────────────────────
   // SUBMIT REQUEST
-  // ─────────────────────────────────────────────
   const handleSubmit = async (): Promise<void> => {
     const { PONumber, CustomerName, PODate, POAmount } = poDetails;
     const approverslist = approvers || [];
-
-    // Current approver
     const currentApprover = approverslist.length > 0 ? approverslist[0] : null;
-
-    // ONLY ONE next approver
     const nextApprover = approverslist.length > 1 ? approverslist[1] : null;
-
-    // Save ALL approvers as JSON
     const allApproversJson = JSON.stringify(approverDetails);
-
     const now = new Date().toLocaleString();
-
     const workflowHistory = [
       {
         CurrentApprover: employeeData.EmployeeName,
@@ -435,9 +377,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
           status: "",
         });
       }
-
-      // 🔥 Map UI type to Backend RequestType
-
       const matrixData = await sp.getData(
         "CustomerPOApprovalMatrix",
         "Title,Role,Approver/Id,Approver/Title,Level/Level",
@@ -456,10 +395,8 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
         status: "",
       }));
 
-      //Keep all approvers including duplicates
       const fullFlow = [...baseApprovers, ...matrixApprovers];
 
-      //First approver should always be pending
       if (fullFlow.length > 0) {
         fullFlow[0].status = "Pending";
       }
@@ -471,9 +408,7 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
     }
   };
 
-  // ─────────────────────────────────────────────
   // READ ONLY FIELD
-  // ─────────────────────────────────────────────
   const InfoField: React.FC<{
     label: string;
     value: string;
@@ -553,7 +488,6 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
 
               <InfoField label="Location" value={employeeData.Location} />
 
-              {/* CONTACT + EMAIL + REQUEST DATE */}
               <div className="triple-row">
                 <InfoField label="Contact No." value={employeeData.ContactNo} />
 
@@ -565,13 +499,9 @@ const NewPoRequest: React.FC<ICustomerPoProps> = (props) => {
                 />
               </div>
 
-              {/* RM + HOD */}
               <div className="triple-row">
                 <InfoField label="RM" value={employeeData.ReportingManager} />
-
                 <InfoField label="HOD" value={employeeData.HOD} />
-
-                {/* Empty column for alignment */}
                 <div></div>
               </div>
             </div>
