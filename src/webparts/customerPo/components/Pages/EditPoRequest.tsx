@@ -401,7 +401,7 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
             text: `Total item amount (₹${runningTotal.toFixed(2)}) cannot exceed PO Amount (₹${poAmount.toFixed(2)}).`,
             icon: "warning",
           });
-          return prev; 
+          return prev;
         }
       }
 
@@ -508,10 +508,13 @@ const EditPoRequest: React.FC<ICustomerPoProps> = (props) => {
   };
 
   const buildWorkflowHistory = (status: string): string => {
+    const actionTaken =
+      status === "Pending for Approval" ? "Submitted" : status;
+
     const historyData = [
       {
         CurrentApprover: props.userDisplayName,
-        ActionTaken: status,
+        ActionTaken: actionTaken,
         Comment: extraFields.RequesterRemarks || "",
         Date: new Date().toISOString(),
         CurrentStatus: status,
